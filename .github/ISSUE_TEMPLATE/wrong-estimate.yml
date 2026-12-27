@@ -18,7 +18,7 @@ body:
     id: item
     attributes:
       label: Item text
-      description: Hover over the item in the game, press `Ctrl + Alt + C`, and paste the text here.
+      description: Hover over the item in the game, press `Ctrl + C`, and paste the text here.
       render: text
     validations:
       required: true
