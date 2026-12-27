@@ -195,3 +195,4 @@ layout and its reasons.
 - 131: [The built-in browser and the searches still use the old trade site](tasks/131-old-trade-site-in-built-in-browser.md)
 - 132: [The data tool's client strings are behind the app's](tasks/132-client-strings-behind-the-app.md)
 - 133: [Only the stash grid takes black bars beside the game's picture into account](tasks/133-black-bars-outside-the-stash.md)
+- 134: [An item hotkey on controller buttons that the game uses copies nothing](tasks/134-controller-buttons-the-game-uses.md)
