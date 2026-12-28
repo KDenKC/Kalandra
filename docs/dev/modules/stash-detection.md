@@ -86,11 +86,12 @@ main, the hotkey, the input that closes what it showed, the notes, and how the p
   things that place a grid, and `GRID_PLACES` lists the four places. Beside 16:9 this layout moves right by 0.43 of the
   extra width (`CONTROLLER_SHIFT`), from one screenshot of a 3838 x 2091 game on Linux; other shapes are not measured.
 - A normal tab has 12 cells on a side and a quad tab 24, in the same area.
-- `stashGrid(view, layout, correction, blackBar)` returns the grid (`left`, `top`, `cell`) in CSS pixels of the overlay, which
+- `stashGrid(view, layout, correction)` returns the grid (`left`, `top`, `cell`) in CSS pixels of the overlay, which
   covers the game window's client area, moved right by the black bar, for a `Viewport` (the overlay's CSS size and its device pixel ratio). A
   `GridCorrection` adds `left`, `top` and `cell` (the cell of a normal tab) in pixels of the game window (`unit`
   `px`, divided by the device pixel ratio) or in percent of the window height (`%`). A value that is not a number
-  counts as 0, and a cell stays at least 1 pixel wide.
+  counts as 0, and a cell stays at least 1 pixel wide. A `left` of more than half the bar's width counts as one set to
+  get past the bar, so the bar is not added.
 - `frameMapping(frame, view)` returns where the overlay is in a captured frame: a windowed game's frame also has its
   title bar and borders, so the client area is centered across and at the bottom, and a frame smaller than the window
   scales it down. `gridInFrame()` and `scaleGrid()` move a grid into the frame and into a scaled copy of it.
@@ -98,11 +99,10 @@ main, the hotkey, the input that closes what it showed, the notes, and how the p
   the grid, and the scale that makes a quad cell 32 pixels wide (`SAMPLE_CELL`), or 1 when it is narrower in the
   frame. At 16 pixels a test put the corner samples on the grid lines.
 
-- `leftBlackBar(frame, mapping)` in `black-bar.ts` returns the width of the black bar on the left, which the game draws when
-  its picture is narrower than the window: the columns whose pixels are all at 10 or less. It reads the left half.
-  It is tested on drawn pictures only, and finds no bar under something bright, such as a frame counter.
-- `wideWindowBar(size)` returns the width of that bar from the window's size, since the game draws at most 2.4 times as wide as
-  high. Only the [expedition prices](expedition-prices.md) use it ([refinement 133](../refinements/tasks/133-black-bars-outside-the-stash.md)).
+- `wideWindowBar(size)` in `app/ipc/black-bar.ts` returns the width of the black bar on each side, which the game draws
+  when its picture is narrower than the window. It comes from the window's size, since the game draws at most 2.4 times as
+  wide as high, so nothing drawn over a bar can hide it. The stash grid, the places of a Ritual, the price check window,
+  stash scrolling and the [expedition prices](expedition-prices.md) use it.
 
 ### The lines of the grid (`grid-lines.ts`)
 
@@ -141,9 +141,8 @@ main, the hotkey, the input that closes what it showed, the notes, and how the p
 - `createStashDetector(sources)` returns `{ state, update, show, showRitual, showWithoutPicture, hide }`. `state` (`DetectorState`, a `shallowReactive`)
   holds `open`, `quad`, `folder`, `controller`, `ritual`, `size`, `items` and `grid` (in CSS pixels of the overlay, from `stashGrid()`).
 - `show(frame)` maps the overlay into the frame with `frameMapping()`, reads `sampleArea()`, and runs `readGridLayout()`. With a grid it takes
-  the items with `findItems()` ([stash-pricing-mode.md](stash-pricing-mode.md)), opens the marks and returns true. Without one it measures the black
-  bar and looks once more beside it, in the same frame, and else returns false and opens nothing. It keeps a bar that showed a grid until the
-  window size changes. `showRitual(frame)` does the same for the window of a Ritual.
+  the items with `findItems()` ([stash-pricing-mode.md](stash-pricing-mode.md)), opens the marks and returns true. Without one it
+  returns false and opens nothing. `showRitual(frame)` does the same for the window of a Ritual.
 - `update()` places the grid for the settings and the window size, and closes the marks while their prices are off. Before a frame showed a
   grid, it is that of a normal tab outside a folder.
 - `useStashDetector()` is the app's one detector, a `createGlobalState`, and calls `update()` when one of those changes.

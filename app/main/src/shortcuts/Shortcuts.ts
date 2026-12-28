@@ -1,5 +1,6 @@
 import { screen, globalShortcut } from "electron";
 import { uIOhook, UiohookKey, UiohookWheelEvent } from "uiohook-napi";
+import { wideWindowBar } from "../../../ipc/black-bar";
 import { isModKey } from "../../../ipc/KeyToCode";
 import { typeInChat, stashSearch } from "./text-box";
 import { shortcutToElectron } from "./accelerator";
@@ -270,10 +271,12 @@ function pressKeysToCopyItemText(pressedModKeys: string[]) {
 }
 
 function isStashArea(mouse: UiohookWheelEvent, poeWindow: GameWindow): boolean {
-  if (mouse.x > poeWindow.bounds.x + poeWindow.uiSidebarWidth) return false;
+  const { x, y, height } = poeWindow.bounds;
+  // The stash starts where the game's picture does, after any black bar
+  const bar = wideWindowBar(poeWindow.bounds);
+  if (mouse.x > x + bar + poeWindow.uiSidebarWidth) return false;
 
   return (
-    mouse.y > poeWindow.bounds.y + (poeWindow.bounds.height * 154) / 1600 &&
-    mouse.y < poeWindow.bounds.y + (poeWindow.bounds.height * 1192) / 1600
+    mouse.y > y + (height * 154) / 1600 && mouse.y < y + (height * 1192) / 1600
   );
 }

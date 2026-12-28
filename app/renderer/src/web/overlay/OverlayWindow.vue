@@ -48,6 +48,7 @@ import {
   onMounted,
   nextTick,
 } from "vue";
+import { gamePanelWidth } from "./game-panel";
 import { Host } from "@/web/background/IPC";
 import { Widget, WidgetManager } from "./interfaces";
 import { registry } from "./widget-registry.js";
@@ -297,12 +298,9 @@ export default defineComponent({
       { immediate: false },
     );
 
-    const poePanelWidth = computed(() => {
-      if (!Host.isElectron) return 0;
-      // sidebar is 986px at Wx1600H
-      const ratio = 986 / 1600;
-      return size.value.height * ratio;
-    });
+    const poePanelWidth = computed(() =>
+      Host.isElectron ? gamePanelWidth(size.value) : 0,
+    );
 
     provide<WidgetManager>("wm", {
       poePanelWidth,

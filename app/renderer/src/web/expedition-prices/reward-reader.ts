@@ -1,8 +1,8 @@
+import { wideWindowBar } from "@ipc/black-bar";
 import type { TextReading } from "@ipc/text-reading";
 import { CLIENT_STRINGS } from "@/assets/data";
 import type { GameFrame } from "@/web/screen-reading/game-frame";
 import type { PixelImage } from "@/web/stash-prices/cell-classifier";
-import { wideWindowBar } from "@/web/stash-prices/black-bar";
 import { frameMapping, type Viewport } from "@/web/stash-prices/stash-grid";
 import { findPanelRows, PANEL_AREA, type PanelRow } from "./panel-rows";
 import { type RewardText, parseReward } from "./reward-names";

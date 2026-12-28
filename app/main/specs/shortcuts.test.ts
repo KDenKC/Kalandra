@@ -466,6 +466,22 @@ describe("Ctrl and the mouse wheel with stash scrolling on", () => {
     expect(hook.pressed).toEqual(taps);
   });
 
+  it.each([
+    ["at the right edge of the stash", 1720, []],
+    ["right of the stash", 1721, ["ArrowRight tap"]],
+  ])("counts the black bar of a 32:9 window: %s", (_place, x, taps) => {
+    vi.spyOn(game, "bounds", "get").mockReturnValue({
+      x: 0,
+      y: 0,
+      width: 5120,
+      height: 1440,
+    });
+
+    hook.wheel(x, 500, 1, { ctrlKey: true });
+
+    expect(hook.pressed).toEqual(taps);
+  });
+
   it("taps ArrowLeft when the wheel turns the other way", () => {
     hook.wheel(1500, 700, -1, { ctrlKey: true });
 

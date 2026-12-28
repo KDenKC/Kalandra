@@ -167,25 +167,57 @@ describe("createStashDetector", () => {
   });
 
   describe("with black bars beside the game's picture", () => {
-    const BAR = 420;
+    // The bar of a window of 3840 by 1080
+    const BAR = 624;
 
     /** Returns a picture of a 32:9 window whose game picture starts after the bar. */
-    function besideBar(layout: TabLayout, bar = BAR, correction = NONE) {
+    function besideBar(layout: TabLayout) {
       const { width, height } = view;
-      const grid = stashGrid(view, layout, correction, bar);
+      const grid = stashGrid(view, layout, NONE);
       const image = new SyntheticFrame(width, height)
         .gameWorld()
         .stash(grid, layout.quad ? 24 : 12, ITEMS);
+      return fakeFrame(addBars(image));
+    }
+
+    /** Blackens the bars of a picture. */
+    function addBars(image: SyntheticFrame) {
+      const { width } = view;
       for (let at = 0; at < image.data.length; at += 4) {
         const x = (at / 4) % width;
         // A window capture gives a black that is not always exactly 0
-        if (x < bar || x >= width - bar) image.data.fill(3, at, at + 3);
+        if (x < BAR || x >= width - BAR) image.data.fill(3, at, at + 3);
       }
-      return fakeFrame(image);
+      return image;
     }
 
+    it("finds the tab with an overlay in the bar", () => {
+      const { width, height } = view;
+      const image = addBars(
+        new SyntheticFrame(width, height)
+          .gameWorld()
+          .stash(stashGrid(view, NORMAL_TAB, NONE), 12, ITEMS),
+      );
+      for (let y = 350; y < 370; y++) {
+        image.data.fill(255, y * width * 4, (y * width + BAR / 2) * 4);
+      }
+
+      expect(detector.show(fakeFrame(image))).toBe(true);
+    });
+
+    it.each(RITUAL_PLACES)("finds a Ritual beside the bar: %o", (place) => {
+      const { width, height } = view;
+      const grid = ritualGrid(view, place);
+      const image = new SyntheticFrame(width, height)
+        .gameWorld()
+        .stash(grid, 12, ITEMS);
+
+      expect(detector.showRitual(fakeFrame(addBars(image)))).toBe(true);
+      expect(detector.state.grid).toEqual(grid);
+    });
+
     beforeEach(() => {
-      view = { width: 2560, height: 720, dpr: 1 };
+      view = { width: 3840, height: 1080, dpr: 1 };
       detector.update();
     });
 
@@ -193,7 +225,7 @@ describe("createStashDetector", () => {
       expect(detector.show(besideBar(layout))).toBe(true);
 
       expect(detector.state).toMatchObject({ open: true, ...layout });
-      const { left } = stashGrid(view, layout, NONE, BAR);
+      const { left } = stashGrid(view, layout, NONE);
       expect(detector.state.grid.left).toBeCloseTo(left);
     });
 
@@ -202,9 +234,10 @@ describe("createStashDetector", () => {
       expect(detector.state.items).toHaveLength(ITEMS.length);
     });
 
-    it("measures the bar in the pixels of the picture at 150% display scaling", () => {
+    it("places the grid beside the bar at 150% display scaling", () => {
       const pixels = view;
       const frame = besideBar(NORMAL_TAB);
+      const { left } = stashGrid(pixels, NORMAL_TAB, NONE);
       view = {
         width: pixels.width / 1.5,
         height: pixels.height / 1.5,
@@ -213,26 +246,18 @@ describe("createStashDetector", () => {
       detector.update();
 
       expect(detector.show(frame)).toBe(true);
-      const { left } = stashGrid(view, NORMAL_TAB, NONE);
-      expect(detector.state.grid.left).toBeCloseTo(left + BAR / 1.5);
+      expect(detector.state.grid.left).toBeCloseTo(left / 1.5);
     });
 
-    it("keeps the bar after the marks hide, and forgets it with another window size", () => {
-      detector.show(besideBar(NORMAL_TAB));
-      detector.hide();
-      detector.update();
-      const { left } = stashGrid(view, NORMAL_TAB, NONE);
-      expect(detector.state.grid.left).toBeCloseTo(left + BAR);
+    it("places the grid beside the bar without a picture too", () => {
+      const layout = { ...NORMAL_TAB, folder: false };
+      const noBar = stashGrid({ ...view, width: 1920 }, layout, NONE);
+      detector.showWithoutPicture(false);
+      expect(detector.state.grid.left).toBeCloseTo(noBar.left + BAR);
 
-      view = { width: 1280, height: 720, dpr: 1 };
+      view = { width: 1920, height: 1080, dpr: 1 };
       detector.update();
-      expect(detector.state.grid).toEqual(stashGrid(view, NORMAL_TAB, NONE));
-    });
-
-    it("finds the tab again after the bar is gone from a window of the same size", () => {
-      detector.show(besideBar(NORMAL_TAB));
-      expect(detector.show(tab(NORMAL_TAB))).toBe(true);
-      expect(detector.state.grid).toEqual(stashGrid(view, NORMAL_TAB, NONE));
+      expect(detector.state.grid).toEqual(noBar);
     });
 
     it("still finds the tab where a user's own correction already moved the grid past the bar", () => {

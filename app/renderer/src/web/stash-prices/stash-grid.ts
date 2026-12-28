@@ -1,3 +1,5 @@
+import { wideWindowBar } from "@ipc/black-bar";
+
 // The grid of a normal tab in a folder as fractions of the game window's height: the left edge and the cell from a
 // 3840 x 2160 screenshot of the stash, the top from a 1920 x 1080 one with the overlay's marks in it (stash-detection.md)
 export const GRID_LEFT = 17 / 1080;
@@ -89,15 +91,11 @@ export function folderCells(controller: boolean): number {
     : FOLDER_ROW / GRID_CELL;
 }
 
-/**
- * Returns the tab's grid in CSS pixels of the overlay, which covers the game window's client area. `blackBar` is the
- * width of the black bar on the left of the game's picture.
- */
+/** Returns the tab's grid in CSS pixels of the overlay, which covers the game window's client area. */
 export function stashGrid(
   view: Viewport,
   layout: TabLayout,
   correction: GridCorrection,
-  blackBar = 0,
 ): Grid {
   const toCss = (value: number) => {
     const amount = Number.isFinite(value) ? value : 0;
@@ -105,6 +103,8 @@ export function stashGrid(
       ? (view.height * amount) / 100
       : amount / view.dpr;
   };
+  // The bar moves the grid right, and does not count toward the picture's width
+  const blackBar = wideWindowBar(view);
   const pictureWidth = view.width - 2 * blackBar;
   const widerBy = pictureWidth / view.height - 16 / 9;
   const place = layout.controller
@@ -116,8 +116,11 @@ export function stashGrid(
       }
     : { left: GRID_LEFT, top: GRID_TOP, cell: GRID_CELL, row: FOLDER_ROW };
   const cell = Math.max(1, view.height * place.cell + toCss(correction.cell));
+  // A correction past half the bar was set to clear it, so adding the bar would move the grid twice
+  const moveRight = toCss(correction.left);
+  const barShift = moveRight > blackBar / 2 ? 0 : blackBar;
   return {
-    left: blackBar + view.height * place.left + toCss(correction.left),
+    left: barShift + view.height * place.left + moveRight,
     top:
       view.height * (layout.folder ? place.top : place.top - place.row) +
       toCss(correction.top),

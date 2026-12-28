@@ -1,6 +1,5 @@
 import { shallowReactive } from "vue";
 import type { GameFrame } from "@/web/screen-reading/game-frame";
-import { leftBlackBar } from "./black-bar";
 import { readGridLayout, readGridPlace } from "./grid-lines";
 import {
   RITUAL_PLACES,
@@ -75,9 +74,6 @@ export function createStashDetector(sources: DetectorSources) {
   });
   // Where the last picture showed the window of a Ritual, or null when it showed none
   let ritual: RitualPlace | null = null;
-  // The black bar on the left of the game's picture, for the window size it was found at
-  let blackBar = 0;
-  let barView = "";
 
   function placeRitual(found: RitualPlace | null) {
     ritual = found;
@@ -109,29 +105,12 @@ export function createStashDetector(sources: DetectorSources) {
     return true;
   }
 
-  /** Looks for the tab where the last one was, and then beside the black bar that the frame shows. */
-  function lookBesideBar(frame: GameFrame): boolean {
-    if (look(frame)) return true;
-    const lastBar = blackBar;
-    blackBar = leftBlackBar(
-      frame,
-      frameMapping(frame.size, sources.viewport()),
-    );
-    if (blackBar === lastBar) return false;
-    if (look(frame)) return true;
-    blackBar = lastBar;
-    return false;
-  }
-
   /** Takes the layout and the items of the stash tab that a frame shows, and returns whether it shows one. */
   function look(frame: GameFrame): boolean {
     const view = sources.viewport();
     const mapping = frameMapping(frame.size, view);
     const inFrame = (layout: TabLayout) =>
-      gridInFrame(
-        stashGrid(view, layout, sources.correction(), blackBar),
-        mapping,
-      );
+      gridInFrame(stashGrid(view, layout, sources.correction()), mapping);
     // This grid reaches furthest right and down, so its area holds the others too
     const area = sampleArea(
       frame.size,
@@ -150,20 +129,17 @@ export function createStashDetector(sources: DetectorSources) {
   /** Places the grid for the current settings and window size, and hides the marks when the feature is off. */
   function update() {
     const view = sources.viewport();
-    const viewText = `${view.width} x ${view.height} at ${view.dpr}`;
-    if (viewText !== barView) blackBar = 0;
-    barView = viewText;
     if (!(ritual ? sources.ritualOn() : sources.stashOn())) state.open = false;
     state.size = ritual ? RITUAL_SIZE : tabSize(state.quad);
     state.grid = ritual
       ? ritualGrid(view, ritual)
-      : stashGrid(view, state, sources.correction(), blackBar);
+      : stashGrid(view, state, sources.correction());
   }
 
   /** Shows the marks when the frame shows a tab, and returns whether it does. */
   function show(frame: GameFrame): boolean {
     placeRitual(null);
-    const isSeen = lookBesideBar(frame);
+    const isSeen = look(frame);
     if (isSeen) {
       state.open = true;
       update();
