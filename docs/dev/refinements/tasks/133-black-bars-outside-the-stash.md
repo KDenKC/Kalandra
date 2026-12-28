@@ -1,8 +1,8 @@
 # Some places do not take black bars beside the game's picture into account
 
-**Status:** open
+**Status:** done 2026-12-27
 **Area:** renderer
-**Origin:** [app/renderer/src/web/stash-prices/black-bar.ts](../../../../app/renderer/src/web/stash-prices/black-bar.ts)
+**Origin:** [app/ipc/black-bar.ts](../../../../app/ipc/black-bar.ts)
 **Verified:** 2026-12-28
 
 The game draws black bars when its picture is narrower than its window, as on a 32:9 display. `leftBlackBar()` measures
@@ -21,3 +21,5 @@ places counted from the edge of the game's picture, and the stash grid found bes
 
 - 2026-12-25: Left for later by the black bar detection, since no screenshot with bars was at hand.
 - 2026-12-28: A user's screenshot gave the ratio, and the Runeshape Combinations panel now uses it.
+- 2026-12-27: Done. The stash grid, the Ritual places, the price check window and stash scrolling use `wideWindowBar()`
+  too, which replaced `leftBlackBar()`.

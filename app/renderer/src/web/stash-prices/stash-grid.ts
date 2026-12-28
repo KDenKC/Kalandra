@@ -1,3 +1,4 @@
+import { wideWindowBar } from "@ipc/black-bar";
 import type { StashListing } from "./stash-listings";
 
 // The grid of a normal tab in a folder as fractions of the game window's height: the left edge and the cell from a
@@ -102,15 +103,11 @@ export function folderCells(controller: boolean): number {
     : FOLDER_ROW / GRID_CELL;
 }
 
-/**
- * Returns the tab's grid in CSS pixels of the overlay, which covers the game window's client area. `blackBar` is the
- * width of the black bar on the left of the game's picture.
- */
+/** Returns the tab's grid in CSS pixels of the overlay, which covers the game window's client area. */
 export function stashGrid(
   view: Viewport,
   layout: TabLayout,
   correction: GridCorrection,
-  blackBar = 0,
 ): Grid {
   const toCss = (value: number) => {
     const amount = Number.isFinite(value) ? value : 0;
@@ -118,6 +115,8 @@ export function stashGrid(
       ? (view.height * amount) / 100
       : amount / view.dpr;
   };
+  // The bar moves the grid right, and does not count toward the picture's width
+  const blackBar = wideWindowBar(view);
   const pictureWidth = view.width - 2 * blackBar;
   const widerBy = pictureWidth / view.height - 16 / 9;
   const place = layout.controller

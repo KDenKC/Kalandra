@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wideWindowBar } from "@/web/stash-prices/black-bar";
+import { wideWindowBar } from "@ipc/black-bar";
 
 describe("wideWindowBar", () => {
   it.each([
