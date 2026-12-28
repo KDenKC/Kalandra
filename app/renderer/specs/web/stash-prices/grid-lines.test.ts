@@ -101,6 +101,25 @@ describe("readGridLayout", () => {
     }
   });
 
+  it("returns null for a real quad tab with the grid off, where the lines between show in one direction only", () => {
+    const { image, gridOf } = realTab({
+      quad: true,
+      folder: true,
+      controller: true,
+    });
+    const off = (layout: TabLayout) => {
+      const grid = gridOf(layout);
+      const cell = layout.quad ? grid.cell : grid.cell / 2;
+      return {
+        ...grid,
+        left: grid.left + cell / 2,
+        top: grid.top + cell * 0.75,
+      };
+    };
+
+    expect(readGridLayout(image, off)).toBeNull();
+  });
+
   it.each([1, 0.8, 0.61])(
     "reads a real tab through its items when no cell is empty, at a scale of %d",
     (scale) => {
