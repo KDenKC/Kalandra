@@ -128,8 +128,11 @@ export function stashGrid(
       }
     : { left: GRID_LEFT, top: GRID_TOP, cell: GRID_CELL, row: FOLDER_ROW };
   const cell = Math.max(1, view.height * place.cell + toCss(correction.cell));
+  // A correction past half the bar was set to clear it, so adding the bar would move the grid twice
+  const moveRight = toCss(correction.left);
+  const barShift = moveRight > blackBar / 2 ? 0 : blackBar;
   return {
-    left: blackBar + view.height * place.left + toCss(correction.left),
+    left: barShift + view.height * place.left + moveRight,
     top:
       view.height * (layout.folder ? place.top : place.top - place.row) +
       toCss(correction.top),

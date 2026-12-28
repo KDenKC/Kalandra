@@ -341,6 +341,14 @@ describe("createStashDetector", () => {
       expect(detector.state.grid).toEqual(noBar);
     });
 
+    it("still finds the tab where a user's own correction already moved the grid past the bar", () => {
+      settings.gridCorrection = { ...NONE, left: BAR };
+      expect(detector.show(besideBar(NORMAL_TAB))).toBe("tab");
+      expect(detector.state.grid).toEqual(
+        stashGrid(view, NORMAL_TAB, settings.gridCorrection),
+      );
+    });
+
     it("keeps the grid for a picture without a tab, or one that is all black", () => {
       detector.show(besideBar(NORMAL_TAB));
       const { grid } = detector.state;

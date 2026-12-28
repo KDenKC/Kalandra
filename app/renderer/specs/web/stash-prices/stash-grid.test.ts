@@ -43,6 +43,18 @@ describe("stashGrid", () => {
     });
   });
 
+  it("adds the black bar unless the correction already moved the grid past it", () => {
+    // A window of 3840 by 1080 has a bar of 624 pixels on each side
+    const wide: Viewport = { width: 3840, height: 1080, dpr: 1 };
+    const leftWith = (left: number) =>
+      stashGrid(wide, NORMAL_TAB, { ...NONE, left }).left;
+
+    expect(leftWith(0)).toBe(624 + 17);
+    expect(leftWith(312)).toBe(624 + 17 + 312);
+    expect(leftWith(313)).toBe(17 + 313);
+    expect(leftWith(624)).toBe(17 + 624);
+  });
+
   it("adds a correction in pixels of the game window, which are CSS pixels times the scale", () => {
     const corrected = stashGrid(
       { width: 1920, height: 1080, dpr: 1.5 },

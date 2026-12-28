@@ -90,11 +90,12 @@ main, the hotkey, the input that closes what it showed, the notes, and how the p
 - A normal tab has 12 cells on a side and a quad tab 24, in the same area. `needsQuad(listings)` returns true when a
   listing reaches past the 12th column or row (`x + w` or `y + h` above 12). The trade site does not name the kind of a
   tab, so other tabs need the frame or the setting.
-- `stashGrid(view, layout, correction, blackBar)` returns the grid (`left`, `top`, `cell`) in CSS pixels of the overlay, which
+- `stashGrid(view, layout, correction)` returns the grid (`left`, `top`, `cell`) in CSS pixels of the overlay, which
   covers the game window's client area, moved right by the black bar, for a `Viewport` (the overlay's CSS size and its device pixel ratio). A
   `GridCorrection` adds `left`, `top` and `cell` (the cell of a normal tab) in pixels of the game window (`unit`
   `px`, divided by the device pixel ratio) or in percent of the window height (`%`). A value that is not a number
-  counts as 0, and a cell stays at least 1 pixel wide.
+  counts as 0, and a cell stays at least 1 pixel wide. A `left` of more than half the bar's width counts as one set to
+  get past the bar, so the bar is not added.
 - `frameMapping(frame, view)` returns where the overlay is in a captured frame: a windowed game's frame also has its
   title bar and borders, so the client area is centered across and at the bottom, and a frame smaller than the window
   scales it down. `gridInFrame()` and `scaleGrid()` move a grid into the frame and into a scaled copy of it.
@@ -160,8 +161,7 @@ main, the hotkey, the input that closes what it showed, the notes, and how the p
   than were read (`hasUnread()`), 90% of the item cells are enough, since each cell of an unread item looks like a
   difference. Otherwise it returns `other-tab`, or `no-items` before there is a listing, and opens the grid that the frame shows with
   the items of the picture. `mismatch` holds that result until the marks hide or another picture shows, and listings that need a quad
-  tab do not change such a grid. Without a grid it returns `no-grid` and opens nothing. On `no-grid` it measures the black
-  bar and looks once more beside it, in the same frame. It keeps a bar that showed a grid until the window size changes. Without a frame, `show(null)`
+  tab do not change such a grid. Without a grid it returns `no-grid` and opens nothing. Without a frame, `show(null)`
   opens the marks where the state is.
 - `update()` places the grid for the settings, the listings and the window size, and closes the marks while the widget is
   off. Listings that need a quad tab set `quad`, and it stays when the item past the 12th column goes. Before both, and
