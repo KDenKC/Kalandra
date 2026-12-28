@@ -123,6 +123,7 @@ main, the hotkey, the input that closes what it showed, the notes, and how the p
   direction, since scaling the frame without smoothing drops some thin lines. The kind is quad when 35% of the readable lines
   between them show, and normal when fewer do or art hides them all. Different results in the two directions give null, and so does
   a direction whose lines are all hidden. A full tab is not found when square art fills about 90% of every item or more.
+- A packed quad tab can be read as a normal one, when art covers so much that fewer than 35% of the readable lines between show.
 - The 7 full columns of the reference screenshot also give a normal tab. A grid more than about 2 pixels off at a window height of 1125 gives
   null, so the user then needs the grid correction.
 
