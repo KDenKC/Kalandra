@@ -43,8 +43,9 @@ pricing a whole tab at once needs. While the mode is on it shows only the reason
 - `Config.ritualPrices` turns it on, also in `stashCapture` of `HostConfig` (the `< 59` step adds it, off), on its own page and without any other setting. It has no
   listings, so its items always come from the picture: `picksItems()` is true for it, also with `usesPicture()` false.
 - `showRitual()` of the detector looks for this window with `readGridPlace()`, which
-  counts lines as for a tab. It has 12 x 10 cells of a normal tab's size, at one place with mouse and keyboard and at another with
-  a controller, both from 2000 x 1124 screenshots. On a wider screen it is tried from the left and from the middle, which no screenshot
+  counts lines as for a tab, but returns null when 20% of the lines between the cells show, not 35%: at 1680 x 1050 and
+  2560 x 1080, only about 40% of them show in a quad tab of the controller layout. It has 12 x 10 cells of a normal
+  tab's size, at one place with mouse and keyboard and at another with a controller, both from 2000 x 1124 screenshots. On a wider screen it is tried from the left and from the middle, which no screenshot
   has confirmed.
 - The key looks for it outside towns and hideouts, after the Expedition rewards and before the stash.
 - The game draws an ornament in the top left and the bottom right corner of each item larger than one cell. `findRitualItems()`

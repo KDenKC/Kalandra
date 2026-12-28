@@ -29,6 +29,8 @@ const MIN_CELLS = 4;
 const MIN_LINES = 0.3;
 /** The least share of the lines between the cells of a normal tab that show in a quad tab. */
 const MIN_BETWEEN = 0.35;
+/** The same share for a grid that is no tab: 40% of the lines of a quad tab can be at those of a Ritual's window. */
+const MIN_BETWEEN_NO_TAB = 0.2;
 
 type Axis = "across" | "down";
 
@@ -164,11 +166,12 @@ function bestPlace<Place>(
 function betweenLines(
   grid: Grid,
   shareOf: ReturnType<typeof lineShares>,
+  minShare: number,
 ): boolean[] {
   return (["across", "down"] as const)
     .map((axis) => shareOf(grid, axis, true))
     .filter((between) => between !== null)
-    .map(({ share }) => share >= MIN_BETWEEN);
+    .map(({ share }) => share >= minShare);
 }
 
 /** Returns the place of a grid of normal cells that is no tab, such as the window of a Ritual, or null without one. */
@@ -188,7 +191,8 @@ export function readGridPlace<Place>(
     shareOf,
   );
   if (best === null) return null;
-  return betweenLines(best.grid, shareOf).includes(true) ? null : best.place;
+  const between = betweenLines(best.grid, shareOf, MIN_BETWEEN_NO_TAB);
+  return between.includes(true) ? null : best.place;
 }
 
 /**
@@ -208,6 +212,6 @@ export function readGridLayout(
   );
   if (best === null) return null;
   // A grid half a cell to the side finds a normal tab's lines between its own in one direction only
-  const between = new Set(betweenLines(best.grid, shareOf));
+  const between = new Set(betweenLines(best.grid, shareOf, MIN_BETWEEN));
   return between.size > 1 ? null : { quad: between.has(true), ...best.place };
 }
