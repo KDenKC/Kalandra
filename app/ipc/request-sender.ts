@@ -1,5 +1,5 @@
 /**
- * What sends a request to another host: `queue` for the automatic searches of the stash tab and the Expedition gems, and
+ * What sends a request to another host: `queue` for the background searches of the appraiser, and
  * `main` for what the user clicks, the price check window and everything else. The User-Agent names it for the trade site.
  */
 export type RequestSender = "main" | "queue";

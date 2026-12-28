@@ -8,7 +8,9 @@ import {
   type ShownReading,
 } from "@ipc/screen-reading";
 import { AppConfig } from "@/web/Config";
+import { useAppraiser } from "@/web/appraiser/use-appraiser";
 import { boundButtons } from "@/web/controller/bindings";
+import { queueBlocks } from "@/web/appraiser/queue-block";
 import { Host } from "@/web/background/IPC";
 import { logToMain } from "@/web/background/log-to-main";
 import {
@@ -22,18 +24,13 @@ import {
   hasButton,
   useExpeditionPrices,
 } from "@/web/expedition-prices/use-expedition-prices";
-import { requireWidget } from "@/web/settings/utils";
 import { useStashDetector } from "@/web/stash-prices/use-stash-detector";
 import { useStashHighlights } from "@/web/stash-prices/use-stash-highlights";
-import { queueBlocks } from "@/web/stash-prices/queue-block";
-import { usesPicture } from "@/web/stash-prices/picture-mode";
 import { usePricingMode } from "@/web/stash-prices/use-pricing-mode";
-import { useStashReader } from "@/web/stash-prices/use-stash-reader";
-import type { StashPricesWidget } from "@/web/stash-prices/widget";
 import { canCapture } from "./can-capture";
 import { openButton } from "./open-button";
 import { overlayPrices } from "./price-overlay";
-import { readOpenTab, showStashTab } from "./read-open-tab";
+import { readOpenTab } from "./read-open-tab";
 import type { ScreenNote } from "./screen-note";
 import { useControllerPrices } from "./use-controller-prices";
 import { useViewport } from "./viewport";
@@ -54,19 +51,18 @@ type Place = "stash" | "expedition" | null;
 /** Returns the app's one handler of the hotkey that reads the game window: one reading per key press, and none without one. */
 export const useScreenReader = createGlobalState(() => {
   const { area, handleLastArea } = useClientLog();
-  const reader = useStashReader();
   const detector = useStashDetector();
   const expedition = useExpeditionPrices();
   const highlights = useStashHighlights();
   const pricingMode = usePricingMode();
+  const appraiser = useAppraiser();
   const viewport = useViewport();
   const askedByController = useControllerPrices();
   const note = shallowRef<ScreenNote | null>(null);
   let noteTimer: ReturnType<typeof setTimeout> | undefined;
   const reading = shallowRef(false);
 
-  const stash = () =>
-    requireWidget<StashPricesWidget>("stash-prices", AppConfig());
+  const stashOn = () => overlayPrices(AppConfig()).stash;
   const rewardsOn = () => overlayPrices(AppConfig()).expedition && canCapture();
   // The last area stays in `area` after the user turns the log off, so it counts only while the log is read
   const knownArea = () => (AppConfig().readClientLog ? area.value : null);
@@ -82,9 +78,8 @@ export const useScreenReader = createGlobalState(() => {
     const here = place();
     return {
       wantsRewards: rewardsOn() && here !== "stash",
-      wantsRitual:
-        overlayPrices(AppConfig()).ritual && canCapture() && here !== "stash",
-      wantsStash: overlayPrices(AppConfig()).stash && here !== "expedition",
+      wantsRitual: overlayPrices(AppConfig()).ritual && here !== "stash",
+      wantsStash: stashOn() && here !== "expedition",
     };
   }
 
@@ -105,21 +100,20 @@ export const useScreenReader = createGlobalState(() => {
   async function read(): Promise<ScreenNote | null> {
     const { wantsRewards, wantsRitual, wantsStash } = wanted();
     if (!wantsRewards && !wantsRitual && !wantsStash) return null;
-    const seesStash =
-      overlayPrices(AppConfig()).stash &&
-      stash().captureEnabled &&
-      canCapture();
+    if (!canCapture()) {
+      detector.showWithoutPicture(
+        !wantsStash,
+        wantsStash ? appraiser.tabWithoutPicture() : undefined,
+      );
+      return null;
+    }
     const hadRewards = expedition.rows.value.length > 0;
-    const usesFrame = wantsRewards || wantsRitual || (wantsStash && seesStash);
-    const frame = usesFrame ? await readGameWindow() : null;
-    if (frame && wantsRewards && (await expedition.read(frame))) return null;
-    if (frame && wantsRitual && detector.showRitual(frame)) return null;
+    const frame = await readGameWindow();
+    if (wantsRewards && (await expedition.read(frame))) return null;
+    if (wantsRitual && detector.showRitual(frame)) return null;
     // The log can be that of another install, so a frame without the rest is also searched for the stash in a map
-    const seen =
-      wantsStash || seesStash
-        ? showStashTab(seesStash ? frame : null)
-        : "no-grid";
-    if (seen !== "no-grid" || hadRewards) return null;
+    if (stashOn() && detector.show(frame)) return null;
+    if (hadRewards) return null;
     return {
       text:
         wantsRitual || (wantsRewards && wantsStash)
@@ -162,11 +156,12 @@ export const useScreenReader = createGlobalState(() => {
     });
   }
 
-  /** Turns the pricing mode on for the tab that is open now, unless that one gets its prices without a click. */
+  /** Turns the pricing mode on for the tab that is open now. */
   async function startPricing(canRead: boolean) {
     if (reading.value || pricingMode.isOn.value) return;
     const isRead =
       !canRead ||
+      !canCapture() ||
       (await runReading(async () =>
         (await readOpenTab()) ? null : { text: "screen_reading.no_tab" },
       ));
@@ -246,21 +241,9 @@ export const useScreenReader = createGlobalState(() => {
 
   watch(queueBlocks, (count) => {
     // Once per start, and a block while the note shows only makes it stay longer
-    if (count > 1 && !note.value?.text.startsWith("screen_reading.blocked")) {
-      return;
-    }
-    const config = AppConfig();
-    const canSwitch =
-      !config.alternativePricing &&
-      usesPicture({ ...config, alternativePricing: true });
-    showNote(
-      {
-        text: canSwitch
-          ? "screen_reading.blocked_try_alternative"
-          : "screen_reading.blocked",
-      },
-      BLOCKED_MS,
-    );
+    const text = "appraiser.blocked";
+    if (count === 1 || note.value?.text === text)
+      showNote({ text }, BLOCKED_MS);
   });
   watch(shown, (payload) => {
     Host.sendEvent({ name: "OVERLAY->MAIN::reading-shown", payload });
@@ -287,8 +270,7 @@ export const useScreenReader = createGlobalState(() => {
       showNote({ text: "screen_reading.press_remnant" }, REMINDER_MS);
     }
     if (!isHideout(entered)) return;
-    reader.enterHideout();
-    if (hasKey && overlayPrices(AppConfig()).stash && !settings.hideStashNote) {
+    if (hasKey && stashOn() && !settings.hideStashNote) {
       showNote({ text: "screen_reading.press_stash" }, REMINDER_MS);
     }
   });

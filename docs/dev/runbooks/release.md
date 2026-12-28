@@ -8,11 +8,9 @@ maintainer's job. Every push, tag and release below needs the maintainer's go-ah
 [developing.md](../developing.md).
 
 Kalandra started from Exiled Exchange 2 version `0.16.3`, and its first release is `0.17.0`.
-`origin` holds 90 tags inherited from Exiled Exchange 2, the newest `v0.16.3`, and each one points
-at an Exiled Exchange 2 commit: `git ls-remote --tags --refs origin` lists them. A version whose tag
-already exists on `origin` cannot be released with these steps, because GitHub attaches a new
-release to the existing tag and its commit. So each release sets a version above `0.16.3`, whose
-tag does not exist.
+A version whose tag already exists on `origin` cannot be released with these steps, because GitHub attaches a new
+release to the existing tag and its commit. The 90 tags of Exiled Exchange 2 were removed from `origin` on 2026-12-28,
+and each release sets a version above the last one.
 
 ## How the Build workflow publishes
 
@@ -30,6 +28,9 @@ merged pull request into `master` is a push to `master`. A tag push never starts
   is electron-builder with `GH_TOKEN` set to the workflow's `GITHUB_TOKEN`. The job gives that
   token `contents: write`, because GitHub lists draft releases only to a token with write access. A
   last step prints `latest.yml` or `latest-linux.yml`.
+- The `extension` job starts after `tests`, builds `extension/` and uploads `Kalandra-Extension.zip` into the same draft. Without
+  a draft it logs that nothing is uploaded. The name has no version, because the website links
+  `releases/latest/download/Kalandra-Extension.zip`.
 - `app/main/electron-builder.yml` sets the targets: an NSIS installer and a portable exe on Windows, an
   AppImage on Linux and a universal dmg on macOS.
 - `.github/workflows/macos.yml`, the workflow named macOS, builds the dmg of a release once it is published and
@@ -105,7 +106,8 @@ main returns on `/config`. The pre-commit hook runs `versioncheck.py` when a `.j
      `docs/.vitepress/config.js`. The site keeps its links to the newest published version.
 7. **Check the draft.** It has the three files the download page links to, with exactly these
    names: `Kalandra-Setup-X.Y.Z.exe`, `Kalandra-X.Y.Z.exe` and `Kalandra-X.Y.Z.AppImage`.
-   It also has `latest.yml` and `latest-linux.yml`, which the auto updater reads. Install the Windows build on a test machine and
+   It also has `latest.yml` and `latest-linux.yml`, which the auto updater reads, and `Kalandra-Extension.zip`.
+   Unpack the zip and [load it](../modules/extension.md#the-build) once. Install the Windows build on a test machine and
    run the entries of [in-game-check.md](in-game-check.md) that the release touches.
 8. **Write the release notes and publish.** GitHub creates the tag `vX.Y.Z` on the head of `master`
    when you publish, so publish before anything else is pushed to `master`. You should see:
@@ -130,7 +132,7 @@ Build run on `master` in the Actions tab and choose Re-run all jobs.
 - **`Version mismatch detected:`** The lines after it name each file and the version read there.
   Fix the file that differs and run `python tools/scripts/versioncheck.py` again.
 - **`git ls-remote --tags origin vX.Y.Z` prints a tag in step 2.** The tag exists on `origin`, from
-  Exiled Exchange 2 or from an earlier release, and a release made now would point at its commit.
+  an earlier release, and a release made now would point at its commit.
   Set a version whose tag does not exist.
 - **The `package` jobs are skipped.** A job under `tests` failed on that commit, so nothing was
   uploaded. Its log names the failed step. Fix the cause on `master` and push. Build starts again

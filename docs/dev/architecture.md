@@ -129,20 +129,20 @@ client left after another one disconnects. [modules/ipc.md](modules/ipc.md) list
    `app/renderer/src/web/price-check/trade/common.ts`, and `adjustRateLimits()` reads the site's `x-rate-limit-*`
    headers back into the sets ([ADR-0005](adr/ADR-0005-proxy-hosts-and-trade-rate-limits.md)).
 8. `HttpProxy` in `app/main/src/proxy.ts` sends each request with Electron's `net.request`, with the session's cookies
-   for a trade site and a User-Agent that names `kalandra-main` or `kalandra-queue`, and returns the response with its
+   for a trade site and a User-Agent that names `kalandra-main`, or `kalandra-queue` for the appraiser, and returns the response with its
    `content-encoding` and `set-cookie` headers removed.
 
-## Stash prices, without a key press
+## Stash prices
 
-1. With stash prices on, `app/renderer/src/web/stash-prices/` reads the account's listings without a
-   price in the named public tab when the player enters a hideout, and prices each from the price file or with one trade search, after
-   the user's own requests and within a search budget ([ADR-0012](adr/ADR-0012-background-trade-searches.md)).
-2. When the user presses a hotkey, main grants the overlay page one picture of the game window on Windows (`GameCapture`),
-   and the page compares 4 pixels of each stash cell with the listings' places, to show the marks only over that tab
+1. When the user presses a hotkey, main grants the overlay page one picture of the game window on Windows (`GameCapture`),
+   and the page finds the grid of the open tab and its items in it
    ([ADR-0013](adr/ADR-0013-game-capture.md), [modules/stash-detection.md](modules/stash-detection.md)).
-3. Until the user hides them, `OverlayWindow.vue` draws a layer that is not a widget and takes no click, with a mark on each
+2. In the pricing mode, a click on an item makes main copy it in the game. Where main grants no picture, the click copies what is under the mouse. The page prices each item from the price file or with one trade search, after
+   the user's price checks ([ADR-0012](adr/ADR-0012-background-trade-searches.md),
+   [modules/stash-pricing-mode.md](modules/stash-pricing-mode.md)).
+3. Until the user hides them, `OverlayWindow.vue` draws a layer that is not a widget, with a mark on each priced
    item and a progress bar, and counts it in `render-state` so main keeps the window shown over the active game
-   ([modules/renderer-stash-prices.md](modules/renderer-stash-prices.md)).
+   ([modules/renderer-stash-prices.md](modules/renderer-stash-prices.md)). The [appraiser](modules/appraiser.md) can add prices.
 
 ## The config, from file to settings
 
@@ -199,18 +199,18 @@ Every job runs on `ubuntu-latest` unless the table names other runners or, for `
 
 | Workflow | Runs on | Jobs |
 | --- | --- | --- |
-| `.github/workflows/test.yml` | every push to `master`, every pull request to it, and every Build run, which calls it with `all_jobs: true` to run every job (`workflow_call`); otherwise each job but Lint & Format only when `tools/scripts/ci_paths.py` finds a changed path that affects it or when Changed paths fails ([ADR-0011](adr/ADR-0011-ci-runs-the-jobs-a-change-affects.md)) | **Changed paths**: `git diff --name-only --no-renames` from the merge base or the push's `before` commit, which lists a moved file under its old and its new path, read by `tools/scripts/ci_paths.py`. **Lint & Format**: `npm ci` in `app/renderer/` and `app/main/`, then every hook in `.pre-commit-config.yaml` over all files on Python 3.12. **Tests**: `npm ci` in `app/renderer/` and `app/main/`, `npm run make-index-files`, then `npx vitest run --coverage` in `app/renderer/` and `npm test -- --coverage` in `app/main/`, which fail below the coverage floor in each `vitest.config.ts`. **Price service**: `pip install coverage`, then `python -m coverage run -m unittest discover -s tests -v` and `python -m coverage report` in `services/prices/` on Python 3.12, which fails below the floor in `.coveragerc`. **Scripts**: the same commands in `tools/scripts/` on Python 3.12. **Docs**: `npm ci` and `npm run build` in `docs/`, which fails on a dead internal link in a user page. **Data tool**: on Python 3.12, a `.venv` in `tools/gamedata/` with the packages in `requirements.txt`, then `python -m pytest -rs` there, and every hook in `tools/gamedata/.pre-commit-config.yaml` over all files. |
-| `.github/workflows/main.yml` (Build) | a push to `master` that changes a file under `app/main/`, `app/renderer/` or `app/ipc/`, or `main.yml` or `test.yml` (`paths`), which a version bump does, since it changes `app/main/package.json`; never a tag push (`tags-ignore: '**'`); one run at a time, and a newer push replaces a run that waits (`concurrency`) | **tests**: calls `test.yml` with `all_jobs: true`, so every job of that workflow runs on the pushed commit. **renderer**: `npm ci`, `npm run make-index-files`, `npm run lint` and `npm run build` in `app/renderer/`, then keeps `app/renderer/dist` as the workflow artifact `renderer-dist` for one day. **package**, after `tests` and `renderer`, on `windows-2025` and `ubuntu-22.04`: downloads `renderer-dist`, runs `npm ci` and `npm run build` in `app/main/`, then packages the app with electron-builder (`npm run package "--" -p onTagOrDraft`), which uploads the packages only into a draft GitHub release for the current version. |
+| `.github/workflows/test.yml` | every push to `master`, every pull request to it, and every Build run, which calls it with `all_jobs: true` to run every job (`workflow_call`); otherwise each job but Lint & Format only when `tools/scripts/ci_paths.py` finds a changed path that affects it or when Changed paths fails ([ADR-0011](adr/ADR-0011-ci-runs-the-jobs-a-change-affects.md)) | **Changed paths**: `git diff --name-only --no-renames` from the merge base or the push's `before` commit, which lists a moved file under its old and its new path, read by `tools/scripts/ci_paths.py`. **Lint & Format**: `npm ci` in `app/renderer/`, `app/main/` and `extension/`, then every hook in `.pre-commit-config.yaml` over all files on Python 3.12. **Tests**: `npm ci` in `app/renderer/` and `app/main/`, `npm run make-index-files`, then `npx vitest run --coverage` in `app/renderer/` and `npm test -- --coverage` in `app/main/`, which fail below the coverage floor in each `vitest.config.ts`. **Extension**: the same in `extension/` after the two steps in `app/renderer/`, and `npm run build` there. **Price service**: `pip install coverage`, then `python -m coverage run -m unittest discover -s tests -v` and `python -m coverage report` in `services/prices/` on Python 3.12, which fails below the floor in `.coveragerc`. **Scripts**: the same commands in `tools/scripts/` on Python 3.12. **Docs**: `npm ci` and `npm run build` in `docs/`, which fails on a dead internal link in a user page. **Data tool**: on Python 3.12, a `.venv` in `tools/gamedata/` with the packages in `requirements.txt`, then `python -m pytest -rs` there, and every hook in `tools/gamedata/.pre-commit-config.yaml` over all files. |
+| `.github/workflows/main.yml` (Build) | a push to `master` that changes a file under `app/main/`, `app/renderer/`, `app/ipc/` or `extension/`, or `main.yml` or `test.yml` (`paths`), which a version bump does, since it changes `app/main/package.json`; never a tag push (`tags-ignore: '**'`); one run at a time, and a newer push replaces a run that waits (`concurrency`) | **tests**: calls `test.yml` with `all_jobs: true`, so every job of that workflow runs on the pushed commit. **renderer**: `npm ci`, `npm run make-index-files`, `npm run lint` and `npm run build` in `app/renderer/`, then keeps `app/renderer/dist` as the workflow artifact `renderer-dist` for one day. **extension**, after `tests`: builds `extension/` and uploads `Kalandra-Extension.zip` into the draft release. **package**, after `tests` and `renderer`, on `windows-2025` and `ubuntu-22.04`: downloads `renderer-dist`, runs `npm ci` and `npm run build` in `app/main/`, then packages the app with electron-builder (`npm run package "--" -p onTagOrDraft`), which uploads the packages only into a draft GitHub release for the current version. |
 | `.github/workflows/macos.yml` (macOS) | a published release, or by hand with the tag of one: Actions, macOS, Run workflow (`workflow_dispatch`) | **package**, on `macos-15`: checks out the tag, builds `app/renderer/` and `app/main/`, packages the universal dmg and adds it to the release with `latest-mac.yml`. Hosted macOS runners are often not available, so no release waits for it. |
 | `.github/workflows/pages.yml` (Docs) | a push to `master` that changes a file under `docs/` outside `docs/dev/`, never a tag push; the start and the end of a macOS run (`workflow_run`), so when a release is published and when it has its dmg; or by hand: Actions, Docs, Run workflow, with `master` as the branch (`workflow_dispatch`); one run at a time, and a newer run replaces a run that waits (`concurrency`) | **deploy**: `tools/scripts/releasedversions.py`, which finds the published versions for the download links, `npm ci` and `npm run build` in `docs/`, then `actions/configure-pages`, `actions/upload-pages-artifact` with `docs/.vitepress/dist`, and `actions/deploy-pages` into the `github-pages` environment. |
+| `.github/workflows/comments.yml` (Comments) | a new or edited comment on an issue or a pull request, and a new or edited issue | **hide-commands**: hides a comment that asks to run a command and warns about it ([scripts.md](modules/scripts.md#hidecommandspy)) |
 
 - No job in `test.yml` runs `npm run build` in `app/renderer/` or `app/main/`. Only Build does, on a push to `master`, so
   run both builds yourself before opening a pull request.
-- Only a push that changes `app/main/`, `app/renderer/`, `app/ipc/`, `main.yml` or `test.yml` packages the app.
 - A checkout has no game export and no trade data, so the Data tool job skips the `tools/gamedata/` tests that read them
   ([gamedata.md](modules/gamedata.md#tests)).
-- Each workflow gives its `GITHUB_TOKEN` only `contents: read`. The Build `package` job has `contents: write`, which
-  electron-builder needs to find the draft release and upload into it, and the Docs `deploy` job adds `pages: write`
+- Each workflow gives its `GITHUB_TOKEN` only `contents: read`. The Build `package` and `extension` jobs have `contents: write`,
+  which they need to find the draft release and upload into it, and the Docs `deploy` job adds `pages: write`
   and `id-token: write` for `actions/deploy-pages`. Every checkout sets `persist-credentials: false`, so the token is
   not in the git config while `npm ci` runs the install scripts of the dependencies.
 - A push that changes only `docs/dev/`, a markdown file at the repo root or the `AGENTS.md` of a folder runs only
@@ -241,9 +241,10 @@ app/renderer/      the Vue 3 page: Vite, Tailwind, Vitest
 app/ipc/           types.ts, KeyToCode.ts and library.ts, imported by both processes
 tools/gamedata/    the Python game data generator, run by hand; output/ holds its last output
 services/prices/   the Python price file service, deployed outside the app
+extension/         the browser extension of the website's stash page, built from app/renderer/src/
 tools/scripts/     check.py, which runs every check in AGENTS.md, the repo, version and commit checks, ci_paths.py, and
                    package.sh, which builds and packages the app on the local machine
 docs/              the VitePress user site; dev/ holds the developer docs, left out of the site
-.github/           test.yml, main.yml, pages.yml, the issue templates and FUNDING.yml
+.github/           test.yml, main.yml, pages.yml, comments.yml, the issue templates and FUNDING.yml
 pyrightconfig.json strict Pyright settings for services/prices/ and tools/scripts/
 ```

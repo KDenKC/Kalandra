@@ -19,10 +19,8 @@ import {
 } from "@/web/price-check/trade/suggested-price";
 import { getDetailsId } from "@/web/price-check/trends/getDetailsId";
 import { enableHighRolls } from "./high-rolls";
-import { UNREADABLE } from "./item-text";
-import type { PauseReason } from "./stash-requests";
 
-/** The price of one listing of the tab, or why it has none yet. */
+/** The price of one item, or why it has none yet. */
 export type ListingPrice =
   | { status: "queued" }
   | { status: "pricing" }
@@ -44,6 +42,7 @@ export type ListingPrice =
 
 /** The reason for an item that the price file does not price and that the trade site lists only in bulk. */
 export const NO_ESTIMATE = "stash_prices.no_estimate";
+const UNREADABLE = "stash_prices.unreadable";
 
 // The price check reads the 20 cheapest listings first, two fetches, and its estimated value counts those
 const COMPARED = 20;
@@ -107,13 +106,13 @@ export function priceWithoutSearch(
   }
 }
 
-/** What a search needs from the pricer: where to search, and the wait before each fetch. */
-export interface SearchRequest {
+/** What a search needs from the pricer: where to search, and the wait before each fetch, which returns why it ended. */
+export interface SearchRequest<Hold extends string> {
   league: string;
   accountName: string;
-  /** Who the User-Agent names: `main` for an item the user clicked, or `queue`. */
-  sender: RequestSender;
-  holdFetch: () => Promise<PauseReason | "stopped" | null>;
+  holdFetch: () => Promise<Hold | null>;
+  /** What the User-Agent names as the sender: `main` by default. */
+  sender?: RequestSender;
   /** Whether the answers that the price check keeps for 5 minutes do not count. */
   isAgain?: boolean;
   /** Whether a gem is compared only with gems of its own level. */
@@ -126,10 +125,10 @@ export interface SearchRequest {
  * `holdFetch` holds a fetch, and throws the trade site's errors. A unique with high rolls is compared with others that
  * have them, and keeps the price of the price file when too few do.
  */
-export async function searchPrice(
+export async function searchPrice<Hold extends string>(
   item: ParsedItem,
-  request: SearchRequest,
-): Promise<ListingPrice | PauseReason | "stopped"> {
+  request: SearchRequest<Hold>,
+): Promise<ListingPrice | Hold> {
   const estimate = fileEstimate(item);
   const highRolls = estimate && highRollPreset(item, request.league);
   const preset = highRolls ?? searchPreset(item, request.league);

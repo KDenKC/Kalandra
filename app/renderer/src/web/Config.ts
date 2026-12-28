@@ -38,14 +38,16 @@ import { ENGLISH_DEFAULTS_40, namePresetEntries } from "./stash-search/presets";
 import { addPriceOverlay, overlayPrices } from "./screen-reading/price-overlay";
 import { DEFAULT_FONT_SIZE, validFontSize } from "./settings/font-size";
 import { stashPricesDefault } from "./stash-prices/widget";
-import type { StashPricesWidget } from "./stash-prices/widget";
 import {
+  addAppraiser,
   addDetectionSettings,
   addHighlightSettings,
   addMaxItems,
   addQuadTab,
   addTabPlace,
   resetUnusedFolder,
+  removeListingSettings,
+  removeTabSettings,
 } from "./stash-prices/saved-settings";
 import { tradeHost } from "./trade-host";
 
@@ -170,8 +172,6 @@ export interface Config {
   readClientLog: boolean;
   screenReading: ScreenReadingConfig;
   controller: ControllerConfig;
-  /** Whether the user starts each trade search of the stash and Expedition prices with a button. */
-  alternativePricing: boolean;
   /** Whether the hotkey finds the items of a Ritual, which the user prices one by one. */
   ritualPrices: boolean;
   /** Whether an Expedition gem is compared only with gems of its own level. */
@@ -181,7 +181,7 @@ export interface Config {
 }
 
 export const defaultConfig = (): Config => ({
-  configVersion: 74,
+  configVersion: 77,
   overlayKey: "Shift + Space",
   overlayBackground: "rgba(129, 139, 149, 0.15)",
   overlayBackgroundClose: true,
@@ -257,7 +257,6 @@ export const defaultConfig = (): Config => ({
   readClientLog: false,
   screenReading: screenReadingDefault(),
   controller: controllerDefault(),
-  alternativePricing: false,
   ritualPrices: false,
   exactGemLevels: false,
   priceOverlay: false,
@@ -269,6 +268,7 @@ export function upgradeConfig(_config: Config): Config {
     widgets: Array<Record<string, any>>;
     showReferral?: boolean;
     gameConfig?: string | null;
+    alternativePricing?: boolean;
     enableAlphas?: boolean;
     alphas?: string[];
   };
@@ -921,6 +921,22 @@ export function upgradeConfig(_config: Config): Config {
     config.configVersion = 74;
   }
 
+  if (config.configVersion < 75) {
+    addAppraiser(config);
+    removeListingSettings(config);
+    config.configVersion = 75;
+  }
+
+  if (config.configVersion < 76) {
+    removeTabSettings(config.widgets);
+    config.configVersion = 76;
+  }
+
+  if (config.configVersion < 77) {
+    addAppraiser(config);
+    config.configVersion = 77;
+  }
+
   return config as Config;
 }
 
@@ -928,7 +944,6 @@ function getConfigForHost(): HostConfig {
   const config = AppConfig();
   const priceCheck = AppConfig("price-check") as widget.PriceCheckWidget;
   const library = AppConfig("library") as LibraryWidget;
-  const stashPrices = AppConfig("stash-prices") as StashPricesWidget;
   const prices = overlayPrices(config);
   const hotkeys = hotkeyActions(config);
 
@@ -947,7 +962,7 @@ function getConfigForHost(): HostConfig {
     initialDelay: priceCheck.initialDelay,
     alwaysShowOverlay: config.alwaysShowOverlay,
     hideOverlayOnBlur: config.hideOverlayOnBlur,
-    stashCapture: (prices.stash && stashPrices.captureEnabled) || prices.ritual,
+    stashCapture: prices.stash || prices.ritual,
     expeditionPrices: prices.expedition,
     language: config.language,
   };
