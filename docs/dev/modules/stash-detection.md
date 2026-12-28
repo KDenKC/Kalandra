@@ -113,16 +113,17 @@ main, the hotkey, the input that closes what it showed, the notes, and how the p
 - `readGridLayout(image, gridOf)` returns the `TabLayout` of the grid in a frame, for any normal or quad tab, or null. In
   the game a brown line separates the cells, 24 to 70 brighter than the empty cells beside it, also over the background of an item, and a quad tab has lines
   at half the distance.
-- It reads each side of the 24 x 24 cells at four points, with the brightest pixel within 8% of a cell, and skips a side
-  unless the pixels at 15% of a cell on both sides of it are of an item's background or an empty cell, since item art hides
-  the line. A side has a line when it is 10 brighter.
-- The place is the one of `GRID_PLACES` with the most lines of a normal tab in both directions, with at least 50% of the
-  horizontal ones, since scaling the frame without smoothing drops some thin lines, and 15% of the vertical ones: over a
-  controller stash, a wrong place had up to 81% of the horizontal lines and at most 3% of the vertical ones. The kind is quad when 50% of the lines between them are there and normal
-  when at most 20% are, in both directions. Fewer than 12 readable sides, as when art covers a full tab, or anything else gives null.
-- In screenshots of all four layouts, empty, the right layout had 63% or more of its lines, also at 0.61 of the size, and
-  the horizontal lines at the other folder position none. The 7 full columns of the reference screenshot also give a
-  normal tab. A grid more than about 2 pixels off at a window height of 1125 gives
+- `lineFit()` reads each line along the whole tab, at four points per cell of a quad tab. The game draws a line straight through
+  the tab, so it must show at one distance within 8% of a cell from its place, where a point shows it when it is 8 brighter
+  than the pixels 1 or 2 beside it on both sides. A line shows at 50% of all its points, or at 80% of the free ones, whose
+  pixels beside it are of an item's background or an empty cell. In the test pictures, item art and noise look like a line at 45% of the points or fewer.
+- A line that does not show and has less than 20% free points is hidden by art, and does not count as missing. So a full tab
+  of rings is read by the lines between the rings, and one of large items by the ends of the lines inside them.
+- The place is the one of `GRID_PLACES` whose lines of a normal tab fit best, with at least 30% of the readable ones in each
+  direction, since scaling the frame without smoothing drops some thin lines. The kind is quad when 35% of the readable lines
+  between them show, and normal when fewer do or art hides them all. Different results in the two directions give null, and so does
+  a direction whose lines are all hidden. A full tab is not found when square art fills about 90% of every item or more.
+- The 7 full columns of the reference screenshot also give a normal tab. A grid more than about 2 pixels off at a window height of 1125 gives
   null, so the user then needs the grid correction.
 
 ### The cells and the match (`cell-classifier.ts`, `tab-match.ts`)

@@ -52,6 +52,18 @@ export function realFullTab(): GridCapture {
   };
 }
 
+/** Returns 5 full columns and 6 rows of rings in a normal tab outside a folder at 2560 x 1440, whose art reaches the lines. */
+export function realRingTab(): GridCapture {
+  const view = { width: 2560, height: 1440, dpr: 1 };
+  return {
+    image: readRgbPng("full-rings-1440.png"),
+    gridOf: (layout) => {
+      const grid = stashGrid(view, layout, NONE);
+      return { ...grid, left: grid.left - 20, top: grid.top - 165 };
+    },
+  };
+}
+
 /** Returns the cells of columns 13 to 19 and rows 2 to 11 of a real quad tab at 2560 x 1440, with six items side by side. */
 export function realQuadItems(): { image: PixelImage; grid: Grid } {
   return {
