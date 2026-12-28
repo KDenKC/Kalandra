@@ -21,7 +21,7 @@ New items take a few minutes to appear on the trade site, so Kalandra cannot pri
 ## Show the prices
 
 Open the tab and press `F6`, or click the price tags above the XP bar. To hide the prices, press `F6` again, press `Esc`
-or click the cross beside the bar. Change the hotkey on the [Price overlay](/settings#price-overlay) page, which also has
+(**Circle / B** on a controller) or click the cross beside the bar. Change the hotkey on the [Price overlay](/settings#price-overlay) page, which also has
 the field for a [controller button](/settings#controller-buttons).
 
 - **Yellow frame with a price**: a valuable item. The price is for the whole stack.
@@ -31,8 +31,8 @@ the field for a [controller button](/settings#controller-buttons).
 
 The bar under the tab shows how many items are priced.
 
-When you change to another tab with the mouse or a controller, press `F6` again: Kalandra looks at the game only
-[when you press the hotkey](#what-kalandra-reads-from-the-game).
+When you change to another tab with the mouse or a controller, press `F6` twice: Kalandra looks at the game only
+[when you press the hotkey](#what-kalandra-reads-from-the-game) or click **Pricing Mode**.
 
 On Windows, a tab that does not match `kalandra` opens in the [alternative price checking](#price-items-one-by-one), and a note
 under the bar says so: click **Pricing Mode**, then the items to price. `kalandra` itself opens this way for a few minutes after you
@@ -56,7 +56,8 @@ items you click. It works in any normal or quad tab, public or not, on Windows. 
 `kalandra` work this way.
 
 1. Open a tab, move the mouse away from the items and press the hotkey.
-2. Click **Pricing Mode**. Each item gets a box, and your clicks no longer reach the game.
+2. Click **Pricing Mode**. Each item of the open tab gets a box, also after you changed the tab, and your clicks no longer reach the
+   game. The other widgets are hidden meanwhile.
 3. Click an item, and keep the mouse still for a moment while Kalandra copies it. A warning sign means that the mouse left the
    item or that the price could not be loaded: click it to try again.
 
@@ -142,7 +143,7 @@ stays for you.
 
 The [rules for apps](https://www.pathofexile.com/developer/docs) of Grinding Gear Games allow one reading of the screen
 per key press. On Windows, each press takes one picture of the game window to find the tab. The picture is not saved or
-sent. With the alternative price checking, each click on an item copies that item once, as `Ctrl + C` does.
+sent. A click on **Pricing Mode** takes one too. With the alternative price checking, each click on an item copies that item once, as `Ctrl + C` does.
 
 ## Limits
 

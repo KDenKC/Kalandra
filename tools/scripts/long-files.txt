@@ -4,12 +4,12 @@
 519 tools/gamedata/src/services/nd_builder_service.py
 328 app/ipc/types.ts
 500 app/renderer/src/assets/data/index.ts
-1754 app/renderer/src/parser/Parser.ts
+1753 app/renderer/src/parser/Parser.ts
 356 app/renderer/src/parser/stat-translations.ts
 954 app/renderer/src/web/Config.ts
 565 app/renderer/src/web/background/Prices.ts
 368 app/renderer/src/web/item-search/WidgetItemSearch.vue
-400 app/renderer/src/web/overlay/OverlayWindow.vue
+373 app/renderer/src/web/overlay/OverlayWindow.vue
 337 app/renderer/src/web/overlay/Widget.vue
 309 app/renderer/src/web/price-check/CheckedItem.vue
 443 app/renderer/src/web/price-check/PriceCheckWindow.vue

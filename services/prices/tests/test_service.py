@@ -25,8 +25,8 @@ def client(routes: dict[str, list[Reply | BaseException]]) -> NinjaClient:
 
 class BuildLeagueTest(unittest.TestCase):
     def test_matches_the_price_file_the_app_tests_read(self) -> None:
-        text = build_league(client(league_routes()), CATEGORIES, "Runes of Aldur")
-        self.assertEqual(text + "\n", (FIXTURES / "price_file.json").read_text("utf-8"))
+        built = build_league(client(league_routes()), CATEGORIES, "Runes of Aldur")
+        self.assertEqual(built.text + "\n", (FIXTURES / "price_file.json").read_text("utf-8"))
 
     def test_names_a_currency_core_without_a_divine_rate(self) -> None:
         response = json.loads(fixture("hardcore_exchange_currency.json"))
@@ -54,12 +54,50 @@ class RunCycleTest(unittest.TestCase):
         routes["/leagues"] = [ok([{"id": "Runes of Aldur"}, {"id": "Standard"}])]
         index = run_cycle(client(routes), CATEGORIES, self.output, now=lambda: NOW)
         self.assertEqual(
-            sorted(path.name for path in self.output.iterdir()), ["index.json", "runesofaldur.json", "standard.json"]
+            sorted(path.name for path in self.output.iterdir()),
+            ["icons.json", "index.json", "runesofaldur.json", "standard.json"],
         )
         self.assertEqual(json.loads((self.output / "index.json").read_text("utf-8")), index)
         self.assertEqual(index["generatedAt"], "2026-10-18T12:00:00+00:00")
         leagues = [{"id": "Runes of Aldur", "file": "runesofaldur.json"}, {"id": "Standard", "file": "standard.json"}]
         self.assertEqual(index["leagues"], leagues)
+        icons = json.loads((self.output / "icons.json").read_text("utf-8"))
+        items = {
+            line["detailsId"]
+            for overview in json.loads((self.output / "standard.json").read_text("utf-8"))["itemOverviews"]
+            for line in overview["lines"]
+        }
+        self.assertEqual(set(icons), items)
+        self.assertRegex(icons["redbeak-shortsword"], r"^https://web\.poecdn\.com/gen/image/.+/Redbeak\.png$")
+
+    def test_takes_an_image_from_another_league_or_the_item_data_and_logs_how_many_are_missing(self) -> None:
+        response = json.loads(fixture("exchange_currency.json"))
+        for item in response["items"]:
+            item["image"] = "https://assets.poe.ninja/poe2/items/a.webp"
+        routes: dict[str, list[Reply | BaseException]] = {"league=Live&type=Currency": [ok(response)]}
+        routes.update(league_routes())
+        routes["/leagues"] = [ok([{"id": "Live"}])]
+        image = "https://web.poecdn.com/gen/image/WzI1LDE0XQ/9b80b44821/FromTheItemData.png"
+        item_icons = {("ITEM", "Orb of Alchemy"): image}
+        with self.assertLogs("price_service.service", "INFO") as logs:
+            run_cycle(client(routes), CATEGORIES, self.output, now=lambda: NOW, item_icons=item_icons)
+        icons = json.loads((self.output / "icons.json").read_text("utf-8"))
+        self.assertEqual(icons["orb-of-alchemy"], image)
+        self.assertEqual(len(icons), 5)
+        self.assertIn("INFO:price_service.service:wrote the images of 5 items, 2 have none", logs.output)
+        for order in (["Live", "Standard"], ["Standard", "Live"]):
+            routes["/leagues"] = [ok([{"id": league} for league in order])]
+            run_cycle(client(routes), CATEGORIES, self.output, now=lambda: NOW)
+            self.assertEqual(len(json.loads((self.output / "icons.json").read_text("utf-8"))), 7)
+
+    def test_keeps_the_old_icons_when_no_league_was_written(self) -> None:
+        (self.output / "icons.json").write_text("old", encoding="utf-8")
+        routes = league_routes()
+        routes["type=Currency"] = [Reply(503, b"", None)]
+        routes["/leagues"] = [ok([{"id": "Standard"}])]
+        with self.assertLogs("price_service.service", "WARNING"):
+            run_cycle(client(routes), CATEGORIES, self.output, now=lambda: NOW)
+        self.assertEqual((self.output / "icons.json").read_text("utf-8"), "old")
 
     def test_keeps_the_old_file_of_a_league_that_fails(self) -> None:
         (self.output / "standard.json").write_text("old", encoding="utf-8")
@@ -90,9 +128,11 @@ class RunCycleTest(unittest.TestCase):
         self.assertEqual(len(get.calls), 3)
         self.assertEqual({path.name: path.read_text("utf-8") for path in self.output.iterdir()}, written)
 
-    def test_skips_a_league_whose_file_name_is_the_index_or_an_earlier_leagues(self) -> None:
+    def test_skips_a_league_whose_file_name_is_another_files(self) -> None:
         routes = league_routes()
-        routes["/leagues"] = [ok([{"id": "Runes of Aldur"}, {"id": "Index"}, {"id": "Runes-of-Aldur"}])]
+        routes["/leagues"] = [
+            ok([{"id": "Runes of Aldur"}, {"id": "Index"}, {"id": "Icons"}, {"id": "Runes-of-Aldur"}])
+        ]
         get = FakeGet(routes)
         ninja = NinjaClient(get, user_agent="test", sleep=lambda _: None)
         with self.assertLogs("price_service.service", "WARNING") as logs:
@@ -101,13 +141,16 @@ class RunCycleTest(unittest.TestCase):
         self.assertEqual(
             logs.output,
             [
-                skipped.format("Index", "league id 'Index' gives the file name of the index"),
+                skipped.format("Index", "league id 'Index' gives index.json, which is not a league's file"),
+                skipped.format("Icons", "league id 'Icons' gives icons.json, which is not a league's file"),
                 skipped.format("Runes-of-Aldur", "runesofaldur.json is already the file of league 'Runes of Aldur'"),
             ],
         )
         self.assertEqual(index["leagues"], [{"id": "Runes of Aldur", "file": "runesofaldur.json"}])
-        self.assertEqual(index["failed"], ["Index", "Runes-of-Aldur"])
-        self.assertEqual(sorted(path.name for path in self.output.iterdir()), ["index.json", "runesofaldur.json"])
+        self.assertEqual(index["failed"], ["Index", "Icons", "Runes-of-Aldur"])
+        self.assertEqual(
+            sorted(path.name for path in self.output.iterdir()), ["icons.json", "index.json", "runesofaldur.json"]
+        )
         self.assertEqual(len(get.calls), 1 + len(CATEGORIES))
 
     def test_keeps_the_old_file_of_a_league_with_a_category_it_cannot_convert(self) -> None:
@@ -144,7 +187,9 @@ class RunCycleTest(unittest.TestCase):
                 with self.assertLogs("price_service.service", "WARNING"):
                     index = run_cycle(client(routes), CATEGORIES, output, now=lambda: NOW)
                 self.assertEqual(index["failed"], ["Bad"])
-                self.assertEqual(sorted(path.name for path in output.iterdir()), ["index.json", "standard.json"])
+                self.assertEqual(
+                    sorted(path.name for path in output.iterdir()), ["icons.json", "index.json", "standard.json"]
+                )
 
 
 class RunScheduleTest(unittest.TestCase):

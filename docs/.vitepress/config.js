@@ -20,7 +20,7 @@ export default defineConfig({
     }
   },
   themeConfig: {
-    appVersion: '0.28.2',
+    appVersion: '0.28.3',
     // The Docs workflow sets these to the published versions, since appVersion changes before its release is out
     downloadVersion: process.env.DOWNLOAD_VERSION,
     macVersion: process.env.MAC_VERSION,
