@@ -5,14 +5,20 @@ import {
   RITUAL_SIZE,
   ritualGrid,
 } from "@/web/stash-prices/ritual-grid";
-import { findRitualItems } from "@/web/stash-prices/ritual-items";
+import {
+  findRitualItems,
+  withoutOverlaps,
+} from "@/web/stash-prices/ritual-items";
 import {
   type GridCorrection,
   QUAD_SIDE,
+  sampleArea,
+  scaleGrid,
   stashGrid,
   type TabLayout,
 } from "@/web/stash-prices/stash-grid";
-import { realRitual, realTab } from "./grid-captures";
+import { drawScaled } from "./fake-capture";
+import { realRitual, realRitualShield, realTab } from "./grid-captures";
 import { mixColors } from "./mix-colors";
 import { DRAWING_MS, SyntheticFrame } from "./synthetic-stash";
 
@@ -61,6 +67,47 @@ describe("the Favours window of a Ritual", () => {
       );
     },
   );
+
+  it.each([false, true])(
+    "has one place for a shield whose art covers its last corner, at the size that the app reads, captured: %s",
+    (isCaptured) => {
+      const { image: screenshot, grid } = realRitualShield();
+      const image = isCaptured ? mixColors(screenshot, 0, 0) : screenshot;
+      const { width, height } = image;
+      const { scale } = sampleArea(image, grid);
+      const items = findRitualItems(
+        drawScaled(image, { width, height, scale }),
+        scaleGrid(grid, scale),
+      );
+
+      expect(items.map(({ x, y, w, h }) => `${x},${y} ${w}x${h}`)).toEqual([
+        "0,0 2x2",
+        "2,0 2x3",
+        "0,2 1x1",
+        "0,3 2x3",
+        "0,6 2x2",
+        "0,8 1x1",
+        "0,9 1x1",
+      ]);
+    },
+  );
+
+  it.each([
+    ["on its first cell", { x: 2, y: 0, w: 1, h: 1 }],
+    ["inside it", { x: 3, y: 1, w: 1, h: 2 }],
+    ["partly beside it", { x: 3, y: 2, w: 2, h: 1 }],
+  ])("keeps only the largest of two places that overlap: %s", (_, small) => {
+    const large = { x: 2, y: 0, w: 2, h: 3 };
+    const beside = { x: 4, y: 0, w: 1, h: 1 };
+    const under = { x: 2, y: 3, w: 1, h: 1 };
+
+    for (const places of [
+      [under, small, large, beside],
+      [large, beside, small, under],
+    ]) {
+      expect(withoutOverlaps(places)).toEqual([large, beside, under]);
+    }
+  });
 
   it.each(["keyboard", "controller"] as const)(
     "is no stash tab: %s",
