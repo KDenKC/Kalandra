@@ -159,7 +159,7 @@ function hasFrame(
 }
 
 /** Returns whether a place holds all of another, smaller one. */
-function covers(big: ItemPlace, small: ItemPlace): boolean {
+export function covers(big: ItemPlace, small: ItemPlace): boolean {
   return (
     big !== small &&
     big.x <= small.x &&

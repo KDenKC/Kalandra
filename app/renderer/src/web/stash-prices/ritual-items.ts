@@ -3,6 +3,7 @@
 import { classifyCells, type PixelImage } from "./cell-classifier";
 import {
   colorAt,
+  covers,
   type ItemPlace,
   itemsIn,
   MAX_HEIGHTS,
@@ -91,20 +92,11 @@ function readCorner(
   });
 }
 
-/** Returns the places without those that overlap a larger one, since items never overlap, row by row. */
-export function withoutOverlaps(places: readonly ItemPlace[]): ItemPlace[] {
-  const kept: ItemPlace[] = [];
-  for (const place of [...places].sort((a, b) => b.w * b.h - a.w * a.h)) {
-    const isFree = kept.every(
-      ({ x, y, w, h }) =>
-        place.x >= x + w ||
-        x >= place.x + place.w ||
-        place.y >= y + h ||
-        y >= place.y + place.h,
-    );
-    if (isFree) kept.push(place);
-  }
-  return kept.sort((a, b) => a.y - b.y || a.x - b.x);
+/** Returns the places without those that lie inside another one, row by row. */
+export function withoutInner(places: readonly ItemPlace[]): ItemPlace[] {
+  return places
+    .filter((place) => !places.some((other) => covers(other, place)))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
 /** Returns the items in a picture of the window, row by row: the marked ones by their corners, and the others by their art. */
@@ -159,7 +151,7 @@ export function findRitualItems(image: PixelImage, placed: Grid): ItemPlace[] {
       states[(y + Math.floor(index / w)) * columns + x + (index % w)] = "empty";
     }
   }
-  return withoutOverlaps([
+  return withoutInner([
     ...marked,
     ...itemsIn(image, grid, states, RITUAL_SIZE),
   ]);

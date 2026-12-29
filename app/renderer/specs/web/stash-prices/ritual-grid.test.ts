@@ -5,10 +5,7 @@ import {
   RITUAL_SIZE,
   ritualGrid,
 } from "@/web/stash-prices/ritual-grid";
-import {
-  findRitualItems,
-  withoutOverlaps,
-} from "@/web/stash-prices/ritual-items";
+import { findRitualItems, withoutInner } from "@/web/stash-prices/ritual-items";
 import {
   type GridCorrection,
   QUAD_SIDE,
@@ -94,9 +91,8 @@ describe("the Favours window of a Ritual", () => {
 
   it.each([
     ["on its first cell", { x: 2, y: 0, w: 1, h: 1 }],
-    ["inside it", { x: 3, y: 1, w: 1, h: 2 }],
-    ["partly beside it", { x: 3, y: 2, w: 2, h: 1 }],
-  ])("keeps only the largest of two places that overlap: %s", (_, small) => {
+    ["further inside it", { x: 3, y: 1, w: 1, h: 2 }],
+  ])("drops a place that lies inside another one: %s", (_, small) => {
     const large = { x: 2, y: 0, w: 2, h: 3 };
     const beside = { x: 4, y: 0, w: 1, h: 1 };
     const under = { x: 2, y: 3, w: 1, h: 1 };
@@ -105,8 +101,15 @@ describe("the Favours window of a Ritual", () => {
       [under, small, large, beside],
       [large, beside, small, under],
     ]) {
-      expect(withoutOverlaps(places)).toEqual([large, beside, under]);
+      expect(withoutInner(places)).toEqual([large, beside, under]);
     }
+  });
+
+  it("keeps the place of a narrow item when the one beside it is read too large", () => {
+    const narrow = { x: 1, y: 0, w: 1, h: 4 };
+    const tooLarge = { x: 0, y: 1, w: 2, h: 3 };
+
+    expect(withoutInner([tooLarge, narrow])).toEqual([narrow, tooLarge]);
   });
 
   it.each(["keyboard", "controller"] as const)(

@@ -31,15 +31,16 @@ Expedition price checking** checked and disabled, since no other way is left. On
 - `showRitual()` of the detector looks for this window with `readGridPlace()`, which
   counts lines as for a tab, but returns null when 20% of the lines between the cells show, not 35%: at 1680 x 1050 and
   2560 x 1080, only about 40% of them show in a quad tab of the controller layout. It has 12 x 10 cells of a normal
-  tab's size, at one place with mouse and keyboard and at another with a controller, both from 2000 x 1124 screenshots. On a wider screen it is tried from the left and from the middle, which no screenshot
-  has confirmed.
+  tab's size, at one place with mouse and keyboard and at another with a controller, both from 2000 x 1124 screenshots. On a wider screen it is tried from the left and from the middle. A 5120 x 1440
+  screenshot has it from the middle with mouse and keyboard, and none has confirmed the other places there.
 - The key looks for it outside towns and hideouts, after the Expedition rewards and before the stash.
 - The game draws an ornament in the top left and the bottom right corner of each item larger than one cell. `findRitualItems()`
   (`ritual-items.ts`) compares those parts of each cell with `ORNAMENTS`, whatever their brightness, so it also works for the
   items that the game dims, since they cost more tribute than the player has, and with HDR on. The first corner had a likeness of 0.95 or
   more on 12 items in four screenshots, and 0.45 or less in their other cells. The size is the one whose last cell is most like the second.
   Art can cover that ornament: a shield got a place on its first cell and one around the whole of it, both with the same `itemId()`, so a click
-  counted only in the first. `withoutOverlaps()` keeps the largest of places that overlap.
+  counted only in the first. `withoutInner()` drops a place that lies inside another one, but keeps two that
+  overlap in part: a narrow item can be read too large and then reach over the correct place of the one beside it.
 - The other items, such as those of one cell, come from `itemsIn()`, as in a tab. The frame of the selected item hides its
   background near the corners, so an unclear cell is read again further inside.
 - `highlightView()` puts the bar and its buttons above the title of the window.
