@@ -183,5 +183,8 @@ each kind of area, counts the readings, and reads the notes and what main is tol
 display. `cell-classifier.test.ts`
 reads the corner samples of all 144 cells of the reference screenshot (`reference-cells.ts`), `grid-lines.test.ts` crops
 of a real tab of each layout (`grid-captures.ts`), and `stash-grid.test.ts` checks the grid at several window sizes.
+`screen-matrix.test.ts` draws every tab and every place of a Ritual at common window sizes, up to a pixel off, and checks that
+the marks are on the grid and, but for quad tabs, that each item is found. When a bug report names a window size, add it to
+`WINDOWS` there. It places the pictures with `stashGrid()` and `ritualGrid()`, so it does not check the measured places themselves.
 `synthetic-stash.ts` draws tabs from the reference colors with noise on every pixel. `config-upgrade.test.ts` checks the
 `< 46` and `< 51` steps.
