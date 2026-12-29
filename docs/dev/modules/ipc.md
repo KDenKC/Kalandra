@@ -38,12 +38,15 @@ neither process's type check reads it. The routes that move the messages are in
 | `MAIN->CLIENT::updater-state` | `UpdateInfo` | `AppUpdater`; `server.ts` sends the current state to a new client | `Host` (`Host.updateInfo`) |
 | `MAIN->CLIENT::last-area` | `line`, from before main followed the log | `GameLogWatcher` | `useScreenReader()`, `handleLastArea()` of the client log |
 | `MAIN->CLIENT::browser-link` | `isConnected`, `isSignedIn` (null before the trade site's first answer), `isAppSignedIn` (the app's own requests are signed in) | `BrowserLink`; `server.ts` sends the current state to a new client | `Host` (`Host.browserLink`) |
+| `MAIN->CLIENT::account` | [`AccountState`](account.md#public-contract) | `AccountLink`; `server.ts` sends the current state to a new client | `Host` (`Host.account`) |
+| `CLIENT->MAIN::account-action` | `action`: `sign-in`, `cancel` or `sign-out` | `AccountBox.vue` | `AccountLink` |
+| `CLIENT->MAIN::price-sample` | [`PriceSample`](price-samples.md#the-format), only while the user shares price checks | `share-search.ts` | `sendPriceChecks()` |
 | `MAIN->CLIENT::log-problem` | `problem`: `not-found`, `outdated`, or null, also while the user does not let main read the log | `GameLogWatcher`, after each `update-host-config`, which every page sends when it loads, and when the game writes to an outdated log | `Host` (`Host.logProblem`) |
 | `MAIN->CLIENT::game-log` | `lines` | `GameLogWatcher` | `OverlayWindow.vue` |
 | `MAIN->CLIENT::library-session` | `sessionName`, `result`: `started`, `invalid-name` or `failed` | `FileWriter`, after each `session` start | `library/session.ts` |
 | `MAIN->CLIENT::unregistered-hotkeys` | `hotkeys`, each a `shortcut` and a `reason`: `unknown-key`, `game-key` or `taken` | `Shortcuts`, after each `update-host-config`, which every page sends when it loads, and when the keys another program holds change | `Host` (`Host.unregisteredHotkeys`) |
 | `MAIN->OVERLAY::overlay-attached` | none | `OverlayWindow` | `LoadingAnimation.vue` |
-| `MAIN->OVERLAY::focus-change` | `game`, `overlay` | `OverlayWindow`; `server.ts` sends the current focus (`OverlayWindow.focus`) to a new client | `OverlayWindow.vue`, `Host` (`Host.focus`) |
+| `MAIN->OVERLAY::focus-change` | `game`, `overlay` | `OverlayWindow`; `server.ts` sends the current focus (`OverlayWindow.focus`) to a new client | `OverlayWindow.vue`, `Host` (`Host.focus`, which `OpenButton.vue` reads) |
 | `MAIN->OVERLAY::visibility` | `isVisible` | `OverlayVisibility` | `OverlayWindow.vue` |
 | `MAIN->OVERLAY::hide-exclusive-widget` | none | `WidgetAreaTracker` | `PriceCheckWindow.vue` |
 | `MAIN->OVERLAY::text-read` | `id`, `result`: the `lines` of an image or an `error` | `TextReader` | `readText()` in `expedition-prices/read-text.ts` |
@@ -51,6 +54,7 @@ neither process's type check reads it. The routes that move the messages are in
 | `OVERLAY->MAIN::reading-shown` | `buttons`, `closeOnClick`, `closeOnWheel`; or null | `useScreenReader()` | `ReadingInput` ([stash-detection.md](stash-detection.md)) |
 | `MAIN->OVERLAY::controller-state` | `pads`, each Xbox controller's `buttons` and `isStickMoved` | `XboxControllers`, at each change ([renderer-controller.md](renderer-controller.md)) | `startControllerActions()` |
 | `OVERLAY->MAIN::controller-press` | `buttons`, of one of the `controllerActions` | `startControllerActions()` ([renderer-controller.md](renderer-controller.md)) | `Shortcuts` |
+| `MAIN->OVERLAY::runs-as-administrator` | none | `reportAdministrator()`, after each `update-host-config`, only with administrator rights ([stash-detection.md](stash-detection.md)) | `Host` (`Host.isAdministrator`) |
 | `MAIN->OVERLAY::close-reading` | none | `ReadingInput` | `useScreenReader()` |
 | `OVERLAY->MAIN::focus-overlay` | `byController` | `usePricingMode()`, `useControllerPrices()` | `OverlayWindow.assertOverlayActive()`, and `ItemCopier` for a controller |
 | `OVERLAY->MAIN::copy-item` | `id` of the clicked item, `at`: where main puts the mouse for a controller, or null | `usePricingMode()` | `ItemCopier` ([stash-pricing-mode.md](stash-pricing-mode.md)) |

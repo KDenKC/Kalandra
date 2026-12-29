@@ -77,7 +77,7 @@ The filters set what the trade search looks for. Kalandra turns some on by defau
 - The stats button (for example **4 of 8, stats**) counts the stat filters that are on and hides or shows the stat
   list. It reads **Stats ignored** when none is on. A Waystone with eight or more modifiers has a filter for their number.
 - **Pseudo** and **Base item** tabs appear above the stats for an item that has value as a crafting base, for
-  example a magic jewel, or one with extra sockets, more than 20% quality or a high item level (not for a jewel or waystone). **Pseudo** is the default. **Base item** searches for the exact base type and its modifiers,
+  example a magic jewel, or one with extra sockets, more than 20% quality or a high item level (not for a jewel or waystone). **Pseudo** is the default, except for some [fractured items](/suggested-price#turn-it-off). **Base item** searches for the exact base type and its modifiers,
   and for a magic item's total Elemental Resistance in place of a single one, which moves to **Hidden**.
 
 Each stat row has:
@@ -92,12 +92,12 @@ Each stat row has:
 - a tag that names where the stat comes from (**explicit**, **implicit**, **pseudo** for a
   [pseudo stat](/quick-start#terms), **Augment** and others), and **Tier 1** or **Tier 2** for a modifier of that
   tier. **Always show tier** shows every tier,
-- **Q 20%** on armour, evasion, energy shield and DPS filters of an item you can still modify: the value is for the
-  item at 20% quality, or at its own quality when that is higher,
+- **Q 20%** on armour, evasion, energy shield and DPS filters of an item whose quality you can still raise, a unique
+  too: the value is for the item at 20% quality, or at its own quality when that is higher,
 - a crossed eye icon on a filter that Kalandra hid. Point at it to read why.
 
 Under the stats, **Collapse** hides the stat list, and **Hidden** (**Explicit** for a Waystone) switches the list to
-the filters Kalandra hid as less useful, such as the one that leaves Trarthan Cannons out of a crossbow search. With **Mods** on, pointing at a filter shows the modifiers it comes from.
+the filters Kalandra hid as less useful, such as the one that leaves Trarthan Cannons out of a crossbow search. With **Mods** on, pointing at a filter shows the modifiers it comes from. A unique weapon has its DPS, **Attacks per Second** and **Critical Hit Chance** filters turned off at first, and unique armour its armour, evasion, energy shield, block and runic ward filters, since augments change these values too. Those that no roll of the unique changes are under **Hidden**.
 
 ## Search
 
@@ -153,7 +153,7 @@ The **Trade** button opens the same search on the trade site. See [Built-in brow
 
 For currency and other items sold on the trade site's bulk exchange, such as each level of an uncut gem, the window
 shows exchange offers instead of listings. It does this when no stat filter is on and Kalandra's item data has a bulk
-exchange ID for the item.
+exchange ID for the item. The trade site can ask for a sign-in here: sign in to `pathofexile.com` in the browser that has Kalandra's extension, or in the [built-in browser](#built-in-browser), and click **Retry**.
 
 - **Matched:** has three buttons, Exalted Orb, Chaos Orb and Divine Orb, each with the number of offers asking for
   that currency. Click one to see its offers. The window first shows the one with more offers out of Divine Orb and
@@ -188,12 +188,12 @@ modify it or it has sockets, and for a ring, amulet or jewel that is not unique 
 With **Enable builtin browser** on, **Trade** opens the search in the [built-in browser](/quick-start#terms), and the arrow button
 next to it opens your default browser. With it off, **Trade** opens your default browser. Press the overlay key to switch between
 the built-in browser and the game. Your default browser opens the trade site on `pathofexile2.com`, and the built-in browser the
-older one on `pathofexile.com`, whose sign-in Kalandra's searches use. It [says why](/failed-load-leagues) if a page does not load.
+older one on `pathofexile.com`, whose sign-in Kalandra's searches use, unless you turn on [the new site](/settings#debug) for them. It [says why](/failed-load-leagues) if a page does not load.
 
 Requests that Kalandra sends to the trade site use the sign-in of the built-in browser, which is how a
 [private league](/private-leagues) search works. Its requests to other sites, such as its price service, send no
 cookies. When you turn the setting on, a warning about POESESSID appears. POESESSID is the cookie that keeps you
-signed in to pathofexile.com, and the built-in browser stores it where Kalandra's code can read it.
+signed in to pathofexile.com, and the built-in browser stores it where Kalandra's code can read it. [The sign-in of your own browser](/faq#does-kalandra-get-my-path-of-exile-sign-in) never reaches Kalandra.
 
 ## Rate limits
 
@@ -240,7 +240,7 @@ Open Settings, **Price check** page, or click the price check title bar. Changes
 | **Show buttons that open the item on other sites** | off | Adds the **wiki**, **poedb**, **filterblade** and **CoE** buttons of [Item info](/item-info#buttons) at the bottom of the window. |
 | **Default all filters to enabled** | off | Turns on every stat filter at the start. |
 | **Always show tier** | off | Shows the tier of every modifier, not only tiers 1 and 2. |
-| **Use my browser's sign-in to the trade site** | on | Sends your searches through Kalandra's extension in your own browser when you are signed in to `pathofexile.com` there, which allows more searches. The browser keeps the sign-in to itself. Below it, the page shows whether a browser is connected. |
+| **Use my browser's sign-in to the trade site** | on | Sends your searches through Kalandra's extension in your own browser when you are signed in to `pathofexile.com` there, which allows more searches. Your browser adds the sign-in by itself, and Kalandra never gets, reads or stores its cookie, session or token. Below it, the page shows whether a browser is connected. |
 | **Enable builtin browser** | off | Opens **Trade** in the [built-in browser](#built-in-browser). |
 | **Show indication on collapsed listings** | off | Off, the trade site shows one listing per seller. On, Kalandra gets every listing, groups each seller's listings itself and shows `× N`, which can send more requests. |
 | **Perform an auto search, when pressing** | both on | One toggle for each price check hotkey. See [Search](#search). |

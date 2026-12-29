@@ -4,6 +4,7 @@ import type {
   UpdateInfo,
   HostState,
 } from "@ipc/types";
+import { type AccountState, SIGNED_OUT } from "@ipc/account";
 import { type BrowserLinkState, NO_LINK } from "@ipc/browser-link";
 import type { ConfigProblem } from "@ipc/config-problem";
 import type { LogProblem } from "@ipc/screen-reading";
@@ -45,8 +46,12 @@ class HostTransport {
   unregisteredHotkeys = shallowRef<UnregisteredHotkey[]>([]);
   /** What is wrong with the game's log, as main sent it last. */
   logProblem = shallowRef<LogProblem | null>(null);
+  /** Whether main says that Kalandra runs as administrator. */
+  isAdministrator = shallowRef(false);
   /** Whether a browser with the extension is connected, and signed in to the trade site. */
   browserLink = shallowRef<BrowserLinkState>(NO_LINK);
+  /** The user's sign-in to Kalandra's website, as main sent it last. */
+  account = shallowRef<AccountState>(SIGNED_OUT);
   /** Why main sent no saved config at start although config.json exists, which the start message names. */
   configProblem = shallowRef<ConfigProblem | null>(null);
   /** The folder of the Library widget's CSV files when its Output Folder is empty. */
@@ -73,8 +78,14 @@ class HostTransport {
     this.onEvent("MAIN->CLIENT::log-problem", ({ problem }) => {
       this.logProblem.value = problem;
     });
+    this.onEvent("MAIN->OVERLAY::runs-as-administrator", () => {
+      this.isAdministrator.value = true;
+    });
     this.onEvent("MAIN->CLIENT::browser-link", (state) => {
       this.browserLink.value = state;
+    });
+    this.onEvent("MAIN->CLIENT::account", (state) => {
+      this.account.value = state;
     });
     this.onEvent("MAIN->OVERLAY::focus-change", (focus) => {
       this.focus.value = focus;

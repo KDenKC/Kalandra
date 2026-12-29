@@ -8,6 +8,34 @@
   "league": "League",
   "realm": "Realm",
   "realm_intl": "International",
+  "account": {
+    "signed_out": "Sign in with Discord to use the options below.",
+    "failed": "The sign-in did not work.",
+    "sign_in": "Sign in",
+    "waiting": "Finish the sign-in in your browser.",
+    "cancel": "Cancel",
+    "signed_in": "Signed in with Discord.",
+    "sign_out": "Sign out",
+    "must_answer": "A legal text has changed. Read it on the website to go on.",
+    "open_website": "Open website"
+  },
+  "saved_prices": {
+    "use": "Cache the price overlay's estimated values for my items",
+    "note": "This intentionally does not apply to the price check hotkeys from the Hotkeys page. Turning this on does not agree to sharing price checks.",
+    "hours": "Cache for this many hours"
+  },
+  "price_sharing": {
+    "use": "Share price checks to improve estimates",
+    "note": "Takes no action in the game or on your Path of Exile account, and makes no extra searches.",
+    "agreement": "Share the market data from your price checks to train a statistical model that will price items in the future without using up your searches. The content is anonymous, without any player or account name. It is linked to your account so that you can delete it at any time on the website. You can stop at any time.",
+    "privacy": "Privacy policy",
+    "show_example": "Show example",
+    "hide_example": "Hide example",
+    "failed": "Kalandra's website does not answer. Try again later.",
+    "closed": "Kalandra takes no price checks at the moment.",
+    "role": "Your account can't share price checks.",
+    "new_account": "New Discord accounts can share price checks after a few days."
+  },
   "app": {
     "leagues_loading": "Loading leagues…",
     "leagues_failed": "Failed to load leagues",
@@ -416,6 +444,7 @@
     "restore_clipboard": "Restore clipboard",
     "show_overlay_ready": "Show a notification when the Overlay detects a PoE window",
     "debug_hotkeys": "Record all key presses",
+    "new_trade_site": "Search on the new trade site (experimental)",
     "preferred_trade_site": "Preferred trade site",
     "log_items": "Enable the Library widget (logs items to a CSV file)",
     "log_items_folder": "Saved to {folder} while a session runs.",
@@ -608,6 +637,7 @@
     "no_panel": "No Expedition rewards found. Open a Remnant and press {key}.",
     "nothing_found": "Nothing to price found.",
     "failed": "Could not read the screen: {error}",
+    "administrator": "Could not read the screen. Restart Kalandra and the game without administrator rights.",
     "press_remnant": "Press {key} at a Remnant to show prices",
     "stash_reminder": "Remind me of the hotkey in my hideout",
     "remnant_reminder": "Remind me of the hotkey in logbooks"
@@ -688,7 +718,9 @@
     "most_valuable": "Most valuable:",
     "estimate": "market price",
     "status_switched_off": "The appraiser is turned off by Kalandra's server.",
-    "blocked": "The trade site blocked the searches of the appraiser. Turn on \"Use alternative Stash / Expedition price checking\" on the Price overlay page."
+    "blocked": "The trade site blocked the searches of the appraiser. Turn on \"Use alternative Stash / Expedition price checking\" on the Price overlay page.",
+    "tab_differs": "Many items listed in \"{tab}\" are not in this tab. If you just moved items, try again in a few minutes. If another tab has the same name, rename it.",
+    "tab_outdated": "Many items from the last refresh of \"{tab}\" are gone, and it cannot refresh now. Open the Appraiser to see why."
   },
   "library": {
     "name": "Library",

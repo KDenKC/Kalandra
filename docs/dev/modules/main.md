@@ -56,7 +56,7 @@ The entry, the server and the app services, in `app/main/src/`:
   listens on `fallback`. It resolves the address it listens on, and rejects when `address` is `fallback`.
   `startServer()` passes the defaults as `fallback` and logs the error. `pageUrl(address)` returns the page's address
   for a browser: `localhost` for `127.0.0.1`, `0.0.0.0` and `::`, else the address, an IPv6 one in brackets.
-- `proxy.ts`: `HttpProxy` forwards `/proxy/<host>/<path>` for the hosts in `PROXY_HOSTS`: the nine official trade sites
+- `proxy.ts`: `HttpProxy` forwards `/proxy/<host>/<path>` for the hosts in `PROXY_HOSTS`: the nine official trade sites, `pathofexile2.com`
   (`official: true`) and `kalandra.ashoal.com`. `isTradeSiteUrl(url)` returns whether a URL is an `https:` address on an
   official trade site. It returns 403 for a request without the `x-kalandra-proxy` header, which `Host.proxy()` sends
   and a page on another site cannot ([ADR-0009](../adr/ADR-0009-local-server-accepts-only-its-own-page.md)). It drops
@@ -235,8 +235,8 @@ time Electron 44, and the native modules `electron-overlay-window` 4.0.2, `uioho
 leaves out with `electron`. They load prebuilt Node-API binaries, which load in a new Electron version without a
 rebuild. The bundle includes `electron-updater` and `ws`. `main.ts` imports `electron-devtools-installer`
 inside its `VITE_DEV_SERVER_URL` check, which the production build defines as `null`, so only a development bundle has
-it. `build/script.mjs` bundles `dist/main.js` and `dist/text-process.js` ([expedition-prices.md](expedition-prices.md)) with esbuild; in development it sets `VITE_DEV_SERVER_URL` to
-`http://localhost:5173` and restarts Electron after each rebuild. `electron-builder.yml` packages both and
+it. `build/script.mjs` bundles `dist/main.js` and `dist/text-process.js` ([expedition-prices.md](expedition-prices.md)) with esbuild. In development it restarts Electron after each rebuild
+and sets `VITE_DEV_SERVER_URL` to `http://localhost:5173`. esbuild replaces only the exact text `process.env.VITE_DEV_SERVER_URL` (`build/values.mjs`), so code that reads it through a variable always gets the value of a released app. `electron-builder.yml` packages both and
 `../renderer/dist` as an NSIS installer and a portable build on Windows, an AppImage on Linux and an unsigned universal dmg on macOS, and publishes to GitHub
 releases. Its `afterPack` hook, `build/linux-start.mjs`, starts the Linux program through `linux-start.sh`, which adds `--ozone-platform=x11`: under Wayland `globalShortcut.register()` returns true for hotkeys that never fire, and Electron reads the switch before it runs `main.js`. The `electron` package has no install script. `require("electron")` downloads the Electron binary the first
 time it runs, which `npm run dev` does, and electron-builder downloads its own copy to package the app.

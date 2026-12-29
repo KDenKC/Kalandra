@@ -8,6 +8,34 @@
   "league": "Liga",
   "realm": "Realm",
   "realm_intl": "International",
+  "account": {
+    "signed_out": "Melde dich mit Discord an, um die Optionen darunter zu nutzen.",
+    "failed": "Die Anmeldung hat nicht geklappt.",
+    "sign_in": "Anmelden",
+    "waiting": "Schließe die Anmeldung in deinem Browser ab.",
+    "cancel": "Abbrechen",
+    "signed_in": "Mit Discord angemeldet.",
+    "sign_out": "Abmelden",
+    "must_answer": "Ein rechtlicher Text hat sich geändert. Lies ihn auf der Website, um weiterzumachen.",
+    "open_website": "Website öffnen"
+  },
+  "saved_prices": {
+    "use": "Geschätzte Werte des Preis-Overlays für meine Gegenstände zwischenspeichern",
+    "note": "Das gilt absichtlich nicht für die Tasten der Preisprüfung auf der Seite Tastenkombinationen. Wenn du das einschaltest, stimmst du nicht zu, Preisprüfungen zu teilen.",
+    "hours": "So viele Stunden zwischenspeichern"
+  },
+  "price_sharing": {
+    "use": "Preisprüfungen teilen, um Schätzungen zu verbessern",
+    "note": "Führt keine Aktion im Spiel oder mit deinem Path-of-Exile-Konto aus und startet keine zusätzlichen Suchen.",
+    "agreement": "Teile die Marktdaten aus deinen Preisprüfungen, um ein statistisches Modell zu trainieren, das in Zukunft Gegenstände bepreist, ohne deine Suchen zu verbrauchen. Der Inhalt ist anonym, ohne Namen von Spielern oder Konten. Er ist mit deinem Konto verknüpft, damit du ihn jederzeit auf der Website löschen kannst. Du kannst jederzeit aufhören.",
+    "privacy": "Datenschutzerklärung",
+    "show_example": "Beispiel anzeigen",
+    "hide_example": "Beispiel ausblenden",
+    "failed": "Kalandras Website antwortet nicht. Versuche es später erneut.",
+    "closed": "Kalandra nimmt im Moment keine Preisprüfungen an.",
+    "role": "Dein Konto kann keine Preisprüfungen teilen.",
+    "new_account": "Neue Discord-Konten können nach ein paar Tagen Preisprüfungen teilen."
+  },
   "app": {
     "leagues_loading": "Ligen werden geladen…",
     "leagues_failed": "Laden der Ligen fehlgeschlagen",
@@ -415,6 +443,7 @@
     "restore_clipboard": "Zwischenablage wiederherstellen",
     "show_overlay_ready": "Benachrichtigung anzeigen, wenn Overlay ein PoE-Fenster erkennt",
     "debug_hotkeys": "Alle Tastenanschläge aufzeichnen",
+    "new_trade_site": "Auf der neuen Handelsseite suchen (experimentell)",
     "preferred_trade_site": "Bevorzugte Handelsseite",
     "log_items": "Bibliothek-Widget aktivieren (zeichnet Gegenstände in einer CSV-Datei auf)",
     "log_items_folder": "Wird in {folder} gespeichert, während eine Sitzung läuft.",

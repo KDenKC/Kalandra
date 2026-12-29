@@ -7,13 +7,19 @@ import { areGemsRunning, gemPause } from "@/web/appraiser/gems";
 import { noteQueueError } from "@/web/appraiser/queue-block";
 import { logToMain } from "@/web/background/log-to-main";
 import { useLeagues } from "@/web/background/Leagues";
+import { shareFinished } from "@/web/price-check/sharing/share-search";
 import { searchPrice } from "@/web/stash-prices/price-item";
 import {
   holdFetch,
   searchHold,
   searchWait,
 } from "@/web/stash-prices/search-hold";
-import { createGemPricer } from "./gem-pricer";
+import {
+  itemName,
+  savePrice,
+  savesPrices,
+} from "@/web/saved-prices/saved-prices";
+import { createGemPricer, gemText } from "./gem-pricer";
 
 /** Returns the app's one pricer of the Expedition gems, which lets the user's price checks go first. */
 export const useGemPricer = createGlobalState(() => {
@@ -23,23 +29,30 @@ export const useGemPricer = createGlobalState(() => {
     leagueId: () => leagues.selectedId.value,
     pause: () => gemPause() ?? searchHold(sender()),
     waitMs: () => searchWait(sender()),
-    search: async ({ name, level, exactLevel }, league) => {
+    search: async (reward, league) => {
+      const { name, level, exactLevel } = reward;
       const info = ITEM_BY_REF("GEM", name)?.[0];
       if (!info) return { status: "too-few" };
-      return await searchPrice(
-        createVirtualItem({
-          info,
-          category: ItemCategory.Gem,
-          gemLevel: level,
+      const gem = createVirtualItem({
+        info,
+        category: ItemCategory.Gem,
+        gemLevel: level,
+      });
+      const price = await searchPrice(gem, {
+        league,
+        accountName: AppConfig().accountName,
+        // Only a search that the user started with a click is shared
+        ...(!areGemsRunning() && {
+          onFinished: shareFinished(gem, league, "expedition"),
         }),
-        {
-          league,
-          accountName: AppConfig().accountName,
-          holdFetch: async () => await holdFetch(sender()),
-          sender: sender(),
-          exactGemLevel: exactLevel,
-        },
-      );
+        holdFetch: async () => await holdFetch(sender()),
+        sender: sender(),
+        exactGemLevel: exactLevel,
+      });
+      if (typeof price !== "string" && areGemsRunning() && savesPrices()) {
+        void savePrice(itemName(league, gemText(reward)), price); // logs its own failure
+      }
+      return price;
     },
     onError: (error) => {
       if (areGemsRunning()) noteQueueError(error);

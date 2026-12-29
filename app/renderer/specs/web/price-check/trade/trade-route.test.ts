@@ -11,8 +11,10 @@ const SEARCH = "www.pathofexile.com/api/trade2/search/Standard";
 const CONNECTED = { ...NO_LINK, isConnected: true };
 
 let site = "www.pathofexile.com";
+let newTradeSite = false;
 vi.mock("@/web/Config", () => ({
   AppConfig: () => ({
+    newTradeSite,
     widgets: [{ wmType: "price-check", apiLatencySeconds: 0 }],
   }),
   poeWebApi: () => site,
@@ -24,6 +26,8 @@ let sent: Array<[string, RequestSender | undefined]>;
 /** The senders whose requests are signed in, and those that main cannot send. */
 let signedIn: RequestSender[];
 let unsent: RequestSender[];
+/** Whether the trade site answers only a signed-in request, as the currency exchange did on 2026-12-29. */
+let needsSignIn: boolean;
 /** When the trade site got each request from this address. */
 let counted: number[];
 
@@ -41,6 +45,10 @@ async function proxy(
     });
   }
   counted.push(Date.now());
+  if (needsSignIn && !signedIn.includes(sender)) {
+    const error = { code: 8, message: "Unauthorized" };
+    return Response.json({ error }, { status: 401 });
+  }
   const state = [10, 60, 300]
     .map((window) => {
       const from = Date.now() - window * 1000;
@@ -81,7 +89,9 @@ const search = async (sender?: Route.TradeSender) => {
 beforeEach(async () => {
   vi.useFakeTimers();
   [sent, signedIn, unsent, counted] = [[], ["browser"], [], []];
+  needsSignIn = false;
   site = "www.pathofexile.com";
+  newTradeSite = false;
   Host.browserLink.value = CONNECTED;
   vi.mocked(Host.proxy).mockImplementation(proxy);
   vi.resetModules();
@@ -132,6 +142,19 @@ describe("the user's searches", () => {
     ]);
   });
 
+  it("go to the new trade site from the app when the user tries it, but only in place of the English one", async () => {
+    await search();
+    newTradeSite = true;
+    await search();
+    site = "de.pathofexile.com";
+    await search();
+    expect(sent).toEqual([
+      [SEARCH, "main"],
+      ["pathofexile2.com/api/trade/search/Standard", "main"],
+      ["de.pathofexile.com/api/trade2/search/Standard", "browser"],
+    ]);
+  });
+
   it("try a browser that is not signed in again after a minute", async () => {
     signedIn = [];
     await search();
@@ -157,6 +180,53 @@ describe("the user's searches", () => {
     await route.sendTradeRequest("FETCH", "fetch/a?query=b");
     await route.sendTradeRequest("EXCHANGE", "exchange/Standard");
     expect(senders()).toEqual(["main", "main", "main"]);
+  });
+});
+
+describe("a search that the trade site answers only with a sign-in", () => {
+  const exchange = async (sender?: Route.TradeSender) => {
+    const path = "exchange/Standard";
+    const answer = route.sendTradeRequest("EXCHANGE", path, {}, sender);
+    await vi.advanceTimersByTimeAsync(20_000);
+    return (await answer).status;
+  };
+
+  beforeEach(() => {
+    needsSignIn = true;
+  });
+
+  it("goes through the browser after the refusal, and the next ones at once", async () => {
+    expect(await exchange()).toBe(200);
+    expect(senders()).toEqual(["main", "browser"]);
+    expect(await exchange()).toBe(200);
+    expect(senders()).toEqual(["main", "browser", "browser"]);
+  });
+
+  it("stays refused without a browser, or when no click started it", async () => {
+    expect(await exchange("queue")).toBe(401);
+    Host.browserLink.value = NO_LINK;
+    expect(await exchange()).toBe(401);
+    expect(senders()).toEqual(["queue", "main"]);
+  });
+
+  it("goes out once from each when neither is signed in, and finds a new sign-in of the app", async () => {
+    signedIn = [];
+    expect(await exchange()).toBe(401);
+    expect(senders()).toEqual(["main", "browser"]);
+    expect(Host.browserLink.value.isSignedIn).toBe(false);
+    signedIn = ["main"];
+    expect(await exchange()).toBe(200);
+    expect(await exchange()).toBe(200);
+    expect(senders()).toEqual(["main", "browser", "main", "main"]);
+  });
+
+  it("finds a new sign-in of the browser after a minute", async () => {
+    signedIn = [];
+    await exchange();
+    signedIn = ["browser"];
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await exchange()).toBe(200);
+    expect(senders()).toEqual(["main", "browser", "browser"]);
   });
 });
 

@@ -3,6 +3,11 @@ import path from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { present } from "@specs/present";
 import { priceCheckWidgetMock, setupTests } from "@specs/vitest.setup";
+import { FakeSavedPrices } from "@specs/web/saved-prices/fake-saved-prices";
+import {
+  sentSamples,
+  signIn,
+} from "@specs/web/price-check/sharing/fake-trade-site";
 import type { IpcEvent } from "@ipc/types";
 import type { ReaderSettings } from "@/web/appraiser/reader-settings";
 import type { ListingPrice } from "@/web/stash-prices/price-item";
@@ -15,7 +20,7 @@ import {
   type SavedResult,
 } from "./fake-trade-site";
 
-vi.mock("@/web/background/Leagues", async () => {
+vi.mock("@/web/background/Leagues", async (importOriginal) => {
   const { computed, shallowRef } = await import("vue");
   const selectedId = shallowRef("Standard");
   const selected = computed(() => ({
@@ -23,7 +28,10 @@ vi.mock("@/web/background/Leagues", async () => {
     realm: "pc-ggg",
     isPopular: true,
   }));
-  return { useLeagues: () => ({ selectedId, selected }) };
+  return {
+    ...(await importOriginal<object>()),
+    useLeagues: () => ({ selectedId, selected }),
+  };
 });
 
 const TAB = "kalandra";
@@ -118,8 +126,10 @@ describe("the stash pricer", () => {
     leagueId: string | undefined;
     priceCheckShown: boolean;
     readerChecking: boolean;
+    usesSavedPrices: boolean;
   };
   let pricer: StashPricer;
+  let main: FakeSavedPrices;
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -160,6 +170,7 @@ describe("the stash pricer", () => {
     poeninja.queuePricesFetch();
     await vi.waitFor(() => expect(poeninja.xchgRate.value).toBeDefined());
     mainLog = [];
+    vi.mocked(Host.sendEvent).mockClear();
     vi.mocked(Host.sendEvent).mockImplementation((event: IpcEvent) => {
       if (event.name === "CLIENT->MAIN::log-entry") {
         mainLog.push(`${event.payload.level} ${event.payload.message}`);
@@ -177,7 +188,10 @@ describe("the stash pricer", () => {
       leagueId: "Standard",
       priceCheckShown: false,
       readerChecking: false,
+      usesSavedPrices: false,
     };
+    main = new FakeSavedPrices();
+    vi.stubGlobal("window", { fetch: main.fetch });
     const { createStashPricer } = await import("@/web/appraiser/stash-pricer");
     pricer = createStashPricer({
       settings: () => app.settings,
@@ -186,11 +200,13 @@ describe("the stash pricer", () => {
       accountName: () => "Seller05#0005",
       priceCheckShown: () => app.priceCheckShown,
       readerChecking: () => app.readerChecking,
+      usesSavedPrices: () => app.usesSavedPrices,
     });
   });
 
   afterEach(() => {
     pricer.stop();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -231,12 +247,139 @@ describe("the stash pricer", () => {
     });
   });
 
+  it("shares nothing, since nobody clicked for it", async () => {
+    const { Host } = await import("@/web/background/IPC");
+    signIn(Host);
+    site.offers = offers(Array.from({ length: 12 }, (_, at) => 800 + at));
+    await show([listing("hammer", HAMMER), listing("amulet", AMULET)], 60_000);
+
+    expect(statuses()).toEqual({ hammer: "priced", amulet: "priced" });
+    expect(sentSamples(Host)).toEqual([]);
+  });
+
   it("sends its search and fetches as the queue", async () => {
     site.offers = offers(Array.from({ length: 12 }, (_, at) => 800 + at));
     await show([listing("hammer", HAMMER)], 60_000);
 
     expect(priceOf("hammer")?.status).toBe("priced");
     expect(site.senders).toEqual(["queue", "queue", "queue"]);
+  });
+
+  describe("with the prices of the user's account", () => {
+    const FOUND = {
+      kind: "estimate",
+      value: 7,
+      low: 6,
+      high: 8,
+      reliability: "high",
+    } as const;
+    const nameOf = (text: string) =>
+      [...main.asked.flatMap(({ items }) => items)].find((item) =>
+        item.includes(text),
+      ) ?? "none";
+
+    beforeEach(() => {
+      app.usesSavedPrices = true;
+      site.offers = offers([800, 800, 800, 800]);
+    });
+
+    /** Prices the hammer with a search, and starts again as after a restart of the app. */
+    async function searchHammerAndRestart() {
+      await show([listing("hammer", HAMMER)], PACE);
+      pricer.stop();
+      site.searches = [];
+    }
+
+    it("asks for all items at once, and searches only those without one", async () => {
+      await searchHammerAndRestart();
+      await show([listing("moved", HAMMER), listing("maul", MAUL)]);
+
+      expect(main.asked.map(({ items }) => items.length)).toEqual([1, 2]);
+      expect(priceOf("moved")).toMatchObject({ reliability: "low" });
+      expect(site.searches).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(PACE);
+      expect(statuses()).toEqual({ moved: "priced", maul: "priced" });
+      expect(site.searches).toHaveLength(1);
+      expect(main.prices.size).toBe(2);
+      expect(main.asked).toHaveLength(2);
+    });
+
+    it("shows them also while the searches wait", async () => {
+      await searchHammerAndRestart();
+      app.priceCheckShown = true;
+      await show([listing("hammer", HAMMER), listing("maul", MAUL)]);
+
+      expect(statuses()).toEqual({ hammer: "priced", maul: "queued" });
+      expect(pricer.state.status).toBe("price-check-open");
+      expect(site.searches).toEqual([]);
+    });
+
+    it("asks for none of an item that the price file prices", async () => {
+      await show([listing("amulet", AMULET), runeStack("runes", 7)], PACE);
+      expect(main.asked).toEqual([]);
+      expect(main.prices.size).toBe(0);
+    });
+
+    it("names an item as the website does, with the changed settings", async () => {
+      await show([listing("hammer", HAMMER)]);
+      expect(JSON.parse(nameOf("Rarity: Rare"))).toEqual([
+        "Standard",
+        expect.stringMatching(/^Item Class: .*\nRarity: Rare\n/),
+        [["collapseListings", "app"]],
+      ]);
+    });
+
+    it("goes on with searches when the website does not help", async () => {
+      main.isDown = true;
+      await show([listing("hammer", HAMMER)], PACE);
+      expect(priceOf("hammer")?.status).toBe("priced");
+      expect(site.searches).toHaveLength(1);
+    });
+
+    it("drops an answer that comes after the pricer stopped", async () => {
+      let release = () => {};
+      main.hold = new Promise((resolve) => (release = resolve));
+      await show([listing("hammer", HAMMER)]);
+      main.prices.set(nameOf("Rarity: Rare"), FOUND);
+      pricer.stop();
+      release();
+      await vi.advanceTimersByTimeAsync(PACE);
+      expect(statuses()).toEqual({});
+      expect(site.searches).toEqual([]);
+    });
+
+    it("drops an answer for the league before", async () => {
+      let release = () => {};
+      main.hold = new Promise((resolve) => (release = resolve));
+      await show([listing("hammer", HAMMER)]);
+      main.prices.set(nameOf("Rarity: Rare"), FOUND);
+      pricer.stop();
+      app.leagueId = "Hardcore";
+      await show([listing("hammer", HAMMER)]);
+      release();
+      await vi.advanceTimersByTimeAsync(PACE);
+      expect(main.asked).toHaveLength(2);
+      expect(site.searches).toHaveLength(1);
+      expect(priceOf("hammer")).toMatchObject({ reliability: "low" });
+    });
+
+    it("prices a listing that came while it asked", async () => {
+      let release = () => {};
+      main.hold = new Promise((resolve) => (release = resolve));
+      await show([listing("hammer", HAMMER)]);
+      await show([listing("maul", MAUL), listing("hammer", HAMMER)]);
+      expect(main.asked).toHaveLength(1);
+      release();
+      await vi.advanceTimersByTimeAsync(2 * PACE);
+      expect(statuses()).toEqual({ maul: "priced", hammer: "priced" });
+    });
+
+    it("neither asks nor saves while they are off", async () => {
+      app.usesSavedPrices = false;
+      await show([listing("hammer", HAMMER)], PACE);
+      expect(priceOf("hammer")?.status).toBe("priced");
+      expect([main.asked, main.prices.size]).toEqual([[], 0]);
+    });
   });
 
   describe("a unique with high rolls", () => {

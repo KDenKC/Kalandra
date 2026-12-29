@@ -17,7 +17,7 @@ a check that waits for the maintainer is a task in [docs/dev/host/](../host/inde
   Kalandra, move `%APPDATA%\kalandra\apt-data\config.json` aside and start it again. Put the file back afterwards.
 - **The language** in Settings, General, Language matches the game's language, since the parser reads item text in the
   app's language.
-- **The rights** of both programs match. When the game runs as administrator, start Kalandra as administrator too.
+- **The rights:** neither program runs as administrator ([why](../modules/stash-detection.md#the-rights-of-the-two-programs-appmainsrcwindowingadministratorts)).
 
 ## Where the logs are
 
@@ -230,7 +230,8 @@ Every key that reads an item makes main press Ctrl + C, and the game copies the 
 
 - **Setting:** **Enable price overlay**, and **Enable Expedition prices (Windows)** on the Expedition prices page. Save.
 - **Press and see:** the steps of [host task 022](../host/tasks/022-expedition-prices.md#steps).
-- **Logs:** `warn [renderer] Cannot read the game window: <message>`, and `error [TextReader]` lines.
+- **Logs:** `warn [renderer] Cannot read the game window: <message>`, and `error [TextReader]` lines. As administrator,
+  `warn [GameCapture] Kalandra runs as administrator` comes at the start.
 
 ## After the check
 

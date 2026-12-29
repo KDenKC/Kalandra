@@ -135,7 +135,15 @@ export const useScreenReader = createGlobalState(() => {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       logToMain("warn", `Cannot read the game window: ${message}`);
-      showNote({ text: "screen_reading.failed", error: message }, RESULT_MS);
+      // Chromium's error for a window that main found and Windows gives no picture of
+      const isRefused =
+        error instanceof Error && error.name === "NotReadableError";
+      showNote(
+        isRefused && Host.isAdministrator.value
+          ? { text: "screen_reading.administrator" }
+          : { text: "screen_reading.failed", error: message },
+        RESULT_MS,
+      );
       return false;
     } finally {
       reading.value = false;
@@ -244,6 +252,12 @@ export const useScreenReader = createGlobalState(() => {
     const text = "appraiser.blocked";
     if (count === 1 || note.value?.text === text)
       showNote({ text }, BLOCKED_MS);
+  });
+  watch(appraiser.tabNote, (next, last) => {
+    // The note about a block says why the tab cannot be read
+    if (next && note.value?.text !== "appraiser.blocked")
+      showNote(next, RESULT_MS);
+    else if (last && note.value === last) note.value = null;
   });
   watch(shown, (payload) => {
     Host.sendEvent({ name: "OVERLAY->MAIN::reading-shown", payload });

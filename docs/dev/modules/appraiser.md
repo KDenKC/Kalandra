@@ -27,14 +27,25 @@ server allows it ([ADR-0018](../adr/ADR-0018-appraiser-can-be-removed.md)).
   at that moment can still send its two fetches.
 - **The reader** (`stash-reader.ts`, `account-read.ts`): searches the account's listings without a price, newest first, and fetches those it does not
   know. It runs at the start, when the player enters a hideout (at most once per `intervalMinutes`), and up to 3 times, a minute apart, after the
-  hotkey showed the tab. **Load all** splits the account by item level, category and stack size (`full-read.ts`), since a search returns 50 listings.
+  hotkey showed the tab. **Load all** splits the account by item level, category and stack size (`full-read.ts`), since a search returns 50 listings. When the
+  trade site marks an answer as `inexact`, its newest listings are missing, so the reader searches the items with an item level instead. That happens on an account with
+  hundreds of listings. **Load all** then also finds the gems and the currency.
 - **The pricer** (`stash-pricer.ts`): turns a listing into the text the game copies (`item-text.ts`, `mod-text.ts`), prices it from the price file, or
   with one search of `searchPrice()` every 15 seconds at most. It leaves the searches that the reader needs in 6 hours.
+- **The prices of the account** (`saved-tab-prices.ts`): when the user reuses them ([ADR-0021](../adr/ADR-0021-saved-prices-of-the-account.md)), the pricer asks
+  once for all listings that need a search, before the first one and also while the searches wait. It saves each price that a search
+  finds. The gems do the same.
 - **The gems** (`start-gem-searches.ts`): searches each row of the panel that offers a click, from the top, in the queue of the
   [Expedition prices](expedition-prices.md). One that failed keeps its button.
 - **The match** (`tab-items.ts`): the open tab is the user's when at least 9 of 10 listings have an item in the picture at their cells. With fewer
   than 3 listings the picture must show nothing else. An item that is queued or failed has no price there, so a click prices it, and a price from a click counts
   more than one of the appraiser. Another tab filled the same way can match.
+- **The note** (`use-tab-note.ts`): `tabNote` of `useAppraiser()` is a `ScreenNote` for a tab that does not match but is probably the user's, at most one each time the
+  hotkey opens it, and none for the picture of the pricing mode. `isLikelyTab()` leaves out the listings of the most common size, since two tabs full of rings look the same. At least 10 of the others, and half of them, must have
+  an item of their size at their place. With random tabs of 46 pieces of gear it returned true for all 500 with a third of the items gone, all 500 with 18 listings of a
+  second tab of the same name, 275 of 500 with half gone, and none of 1500 other tabs. With rings and belts it returned true for 4 to 8 of 500 other tabs.
+- `tab_differs` shows after a check that ended after the picture, or at most a minute before it, since such a check can bring the prices instead. `tab_outdated` shows when the
+  reader cannot check: at the search limit, after an error or while the site limits the rate.
 - **Without a picture** (Linux, macOS) the hotkey shows the prices over any open tab, at the place from the settings. The pricing mode hides them.
 - The panel says whether the user or the server turned it off. After an error the reader waits for the interval. A `403` of the
   trade site, which can mean that it blocks `kalandra-queue`, is such an error.
@@ -48,8 +59,9 @@ way around the switch.
 
 1. Delete `app/renderer/src/web/appraiser/` and `app/renderer/specs/web/appraiser/`, and remove the hooks, which `git grep appraiser app/renderer/src` lists:
    - `stash-prices/use-stash-highlights.ts` (the merged prices) and `stash-prices/settings-stash-prices.vue` (the settings).
-   - `expedition-prices/use-gem-pricer.ts` (the pause, the sender and `onError`).
-   - `screen-reading/`: `use-screen-reader.ts` (the tab without a picture and the note), `screen-note.ts`, `use-controller-prices.ts`, and `settings-price-overlay.vue`, where a
+   - `expedition-prices/use-gem-pricer.ts` (the pause, the sender, the condition of `onFinished`, the saved price and `onError`), and `gemOf()` and `settle()`, which only the gems use.
+   - `saved-prices/`, its setting on the page of the estimated value, and `app/main/src/account/saved-prices.ts`: nothing else uses them.
+   - `screen-reading/`: `use-screen-reader.ts` (the tab without a picture and the two notes), `screen-note.ts` (the texts and `tab`), `ScreenNote.vue` (`tab`), `use-controller-prices.ts`, and `settings-price-overlay.vue`, where a
      disabled, checked checkbox takes the place of `PricingChoice`.
    - `overlay/widget-registry.ts`, `overlay/WidgetMenu.vue` and `missing-widgets.ts`.
 2. In `Config.ts`, add a step that removes each `appraiser` widget. The `< 75` and `< 77` steps need nothing of the folder and stay.

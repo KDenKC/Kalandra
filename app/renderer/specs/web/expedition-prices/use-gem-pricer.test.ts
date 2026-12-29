@@ -3,13 +3,17 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { priceCheckWidgetMock, setupTests } from "@specs/vitest.setup";
 import {
+  sentSamples,
+  signIn,
+} from "@specs/web/price-check/sharing/fake-trade-site";
+import {
   copyOf,
   FakeTradeSite,
   SAVED,
 } from "@specs/web/stash-prices/fake-trade-site";
 import { HELD_MS } from "@/web/stash-prices/search-queue";
 
-vi.mock("@/web/background/Leagues", async () => {
+vi.mock("@/web/background/Leagues", async (importOriginal) => {
   const { computed, shallowRef } = await import("vue");
   const selectedId = shallowRef("Standard");
   const selected = computed(() => ({
@@ -17,7 +21,10 @@ vi.mock("@/web/background/Leagues", async () => {
     realm: "pc-ggg",
     isPopular: true,
   }));
-  return { useLeagues: () => ({ selectedId, selected }) };
+  return {
+    ...(await importOriginal<object>()),
+    useLeagues: () => ({ selectedId, selected }),
+  };
 });
 
 // The value of an Exalted Orb in Divine Orbs in the price file fixture
@@ -40,6 +47,8 @@ async function start() {
       ? new Response(fs.readFileSync(PRICE_FILE))
       : await site.proxy(url, init),
   );
+  vi.mocked(Host.sendEvent).mockClear();
+  signIn(Host);
   const { usePoeninja } = await import("@/web/background/Prices");
   const poeninja = usePoeninja();
   poeninja.queuePricesFetch();
@@ -99,6 +108,10 @@ describe("useGemPricer", () => {
     expect(JSON.stringify(site.searches[0].body)).not.toContain('"max":20');
     const price = pricer.priceOf(NOVA);
     expect(price?.status === "priced" && price.value).toBeCloseTo(10 * EXALTED);
+    const { Host } = await import("@/web/background/IPC");
+    expect(sentSamples(Host)).toMatchObject([
+      { source: "expedition", item: { kind: "GEM", gemLevel: 20 } },
+    ]);
   });
 
   it.each([20, 12])(

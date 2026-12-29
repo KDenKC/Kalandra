@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { priceCheckWidgetMock, setupTests } from "@specs/vitest.setup";
+import {
+  sentSamples,
+  signIn,
+} from "@specs/web/price-check/sharing/fake-trade-site";
 import { HELD_MS } from "@/web/stash-prices/search-queue";
 import { appraiserDefault, type AppraiserWidget } from "@/web/appraiser/widget";
+import { FakeSavedPrices } from "@specs/web/saved-prices/fake-saved-prices";
 import { FakeTradeSite } from "./fake-trade-site";
 
-vi.mock("@/web/background/Leagues", async () => {
+vi.mock("@/web/background/Leagues", async (importOriginal) => {
   const { computed, shallowRef } = await import("vue");
   const selectedId = shallowRef("Standard");
   const selected = computed(() => ({
@@ -12,7 +17,10 @@ vi.mock("@/web/background/Leagues", async () => {
     realm: "pc-ggg",
     isPopular: false,
   }));
-  return { useLeagues: () => ({ selectedId, selected }) };
+  return {
+    ...(await importOriginal<object>()),
+    useLeagues: () => ({ selectedId, selected }),
+  };
 });
 
 const NOVA = { name: "Frostflame Nova", level: 20 };
@@ -39,6 +47,7 @@ describe("a gem searched by the appraiser", () => {
     site = new FakeTradeSite();
     const { Host } = await import("@/web/background/IPC");
     vi.mocked(Host.proxy).mockImplementation(site.proxy);
+    vi.mocked(Host.sendEvent).mockClear();
   });
 
   afterEach(async () => {
@@ -63,13 +72,46 @@ describe("a gem searched by the appraiser", () => {
   }
 
   it.each([
-    [true, "queue"],
-    [false, "main"],
-  ])("is sent with the pricing on: %s, as %s", async (enabled, sender) => {
-    widget.enabled = enabled;
-    await ask();
-    expect(site.senders).toEqual([sender]);
-  });
+    [true, "queue", []],
+    [false, "main", ["expedition"]],
+  ])(
+    "is sent with the pricing on: %s, as %s, and shared as %j",
+    async (enabled, sender, sources) => {
+      const { Host } = await import("@/web/background/IPC");
+      signIn(Host);
+      widget.enabled = enabled;
+      await ask();
+      expect(site.senders).toEqual([sender]);
+      expect(sentSamples(Host).map(({ source }) => source)).toEqual(sources);
+    },
+  );
+
+  it.each([
+    [true, true, 1],
+    [false, true, 0],
+    [true, false, 0],
+  ])(
+    "is saved in the account only without a click (on: %s) and when the user wants it (%s)",
+    async (enabled, savedPrices, count) => {
+      widget.enabled = enabled;
+      const { AppConfig } = await import("@/web/Config");
+      Object.assign(AppConfig().widgets[0], { savedPrices });
+      const { Host } = await import("@/web/background/IPC");
+      Host.account.value = { status: "signed-in", account: null };
+      const main = new FakeSavedPrices();
+      vi.stubGlobal("window", { fetch: main.fetch });
+      const pricer = await ask();
+      vi.unstubAllGlobals();
+      Host.account.value = { status: "signed-out", failed: false };
+      expect(pricer.priceOf(NOVA)).toEqual({ status: "too-few" });
+      expect([...main.prices.values()]).toEqual(
+        Array(count).fill({ kind: "too-few" }),
+      );
+      expect([...main.prices.keys()].join()).toContain(
+        count ? "Frostflame Nova|20|" : "",
+      );
+    },
+  );
 
   it.each([
     [true, 0],

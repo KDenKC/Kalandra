@@ -34,7 +34,7 @@ config and the game data move through them, the CI workflows, and where each par
   registers the hotkeys, presses keys in the game through `uiohook-napi`, reads the clipboard, places the overlay
   window over the game window through `electron-overlay-window`, reads and writes files under `apt-data`, follows
   the game's `Client.txt` log, reads the game's config file, checks for updates and shows the tray icon. It serves
-  the renderer and forwards the renderer's requests to the outside hosts. See [modules/main.md](modules/main.md).
+  the renderer and forwards the renderer's requests to the outside hosts. See [modules/main.md](modules/main.md) and, for the user's account, [modules/account.md](modules/account.md).
 - **renderer** (`app/renderer/src/`) is the user interface: a Vue 3 page built by Vite and styled with Tailwind. main
   loads it from its own server into the overlay window; with `--no-overlay`, or from the tray's Open in Browser
   item, it opens in a browser instead. Electron's sandbox is on (`app.enableSandbox()` in `app/main/src/main.ts`) and
@@ -204,6 +204,7 @@ Every job runs on `ubuntu-latest` unless the table names other runners or, for `
 | `.github/workflows/macos.yml` (macOS) | a published release, or by hand with the tag of one: Actions, macOS, Run workflow (`workflow_dispatch`) | **package**, on `macos-15`: checks out the tag, builds `app/renderer/` and `app/main/`, packages the universal dmg and adds it to the release with `latest-mac.yml`. Hosted macOS runners are often not available, so no release waits for it. |
 | `.github/workflows/pages.yml` (Docs) | a push to `master` that changes a file under `docs/` outside `docs/dev/`, never a tag push; the start and the end of a macOS run (`workflow_run`), so when a release is published and when it has its dmg; or by hand: Actions, Docs, Run workflow, with `master` as the branch (`workflow_dispatch`); one run at a time, and a newer run replaces a run that waits (`concurrency`) | **deploy**: `tools/scripts/releasedversions.py`, which finds the published versions for the download links, `npm ci` and `npm run build` in `docs/`, then `actions/configure-pages`, `actions/upload-pages-artifact` with `docs/.vitepress/dist`, and `actions/deploy-pages` into the `github-pages` environment. |
 | `.github/workflows/comments.yml` (Comments) | a new or edited comment on an issue or a pull request, and a new or edited issue | **hide-commands**: hides a comment that asks to run a command and warns about it ([scripts.md](modules/scripts.md#hidecommandspy)) |
+| `.github/workflows/discord.yml` (Discord) | a published release or pre-release, or by hand with the tag of one (`workflow_dispatch`) | **post**: writes the release's name, notes and links as a message ([scripts.md](modules/scripts.md#releasepostpy)) and sends it to the releases channel of the Discord server, whose address is the secret `DISCORD_RELEASES_WEBHOOK` |
 
 - No job in `test.yml` runs `npm run build` in `app/renderer/` or `app/main/`. Only Build does, on a push to `master`, so
   run both builds yourself before opening a pull request.
@@ -217,8 +218,7 @@ Every job runs on `ubuntu-latest` unless the table names other runners or, for `
   Changed paths and Lint & Format in `test.yml`. The root `AGENTS.md` and `docs/dev/refinements/index.md` also run
   Scripts, whose tests read the banned words, the scope list and the task template in them.
 
-The package job's upload outcomes and the release steps are in [runbooks/release.md](runbooks/release.md), and
-working on the docs site in [runbooks/docs-site.md](runbooks/docs-site.md).
+The package job's upload outcomes and the release steps are in [runbooks/release.md](runbooks/release.md), and working on the docs site in [runbooks/docs-site.md](runbooks/docs-site.md).
 
 ## Repo map
 
@@ -229,7 +229,7 @@ app/main/          the Electron main process: TypeScript bundled by esbuild, pac
     shortcuts/     hotkeys, key presses, reading item text, typing chat commands and stash searches
     windowing/     the overlay window, the game window, overlay visibility, the widget area tracker, the game capture
     host-files/    config.json, uploads, the Client.txt watcher, the game config, the data file writer
-  build/           script.mjs (the esbuild build and dev runner), linux-start.sh (starts the AppImage as X11) and the app icons
+  build/           script.mjs (the esbuild build and dev runner), linux-start.sh (starts the AppImage as X11) and the app icons, which a program in the website's repo draws
   electron-builder.yml  NSIS installer and portable on Windows, AppImage on Linux, universal dmg on macOS
 app/renderer/      the Vue 3 page: Vite, Tailwind, Vitest
   src/parser/      item text to ParsedItem
@@ -245,6 +245,6 @@ extension/         the browser extension of the website's stash page, built from
 tools/scripts/     check.py, which runs every check in AGENTS.md, the repo, version and commit checks, ci_paths.py, and
                    package.sh, which builds and packages the app on the local machine
 docs/              the VitePress user site; dev/ holds the developer docs, left out of the site
-.github/           test.yml, main.yml, pages.yml, comments.yml, the issue templates and FUNDING.yml
+.github/           test.yml, main.yml, macos.yml, pages.yml, comments.yml, discord.yml, the issue templates and FUNDING.yml
 pyrightconfig.json strict Pyright settings for services/prices/ and tools/scripts/
 ```

@@ -16,6 +16,7 @@ import { logRendererEntries } from "./renderer-log";
 import { passHostConfig } from "./host-config";
 import { GameCapture } from "./windowing/GameCapture";
 import { TextReader } from "./windowing/TextReader";
+import { reportAdministrator } from "./windowing/administrator";
 import { ButtonShield } from "./windowing/ButtonShield";
 import { CursorMover } from "./windowing/CursorMover";
 import { ItemCopier } from "./windowing/ItemCopier";
@@ -26,6 +27,9 @@ import { OverlayWindow } from "./windowing/OverlayWindow";
 import { SettingsWindow } from "./windowing/SettingsWindow";
 import { Shortcuts } from "./shortcuts/Shortcuts";
 import { XboxControllers } from "./shortcuts/XboxControllers";
+import { AccountLink } from "./account/AccountLink";
+import { addPriceSharingRoute, sendPriceChecks } from "./account/price-sharing";
+import { addSavedPriceRoutes } from "./account/saved-prices";
 import { AppUpdater } from "./AppUpdater";
 import { AppTray } from "./AppTray";
 import { BrowserLink } from "./browser-link";
@@ -88,6 +92,11 @@ void startWhenReady(
     const poeWindow = new GameWindow();
     const appUpdater = new AppUpdater(eventPipe, logger);
     const browserLink = new BrowserLink(eventPipe, logger);
+    const account = new AccountLink(eventPipe, logger);
+    void account.start(); // It logs its own failure
+    addSavedPriceRoutes(httpRoutes, account, logger);
+    addPriceSharingRoute(httpRoutes, account, logger);
+    sendPriceChecks(eventPipe, account, logger);
     // eslint-disable-next-line no-new -- the proxy adds its route to the emitter it receives
     new HttpProxy(httpRoutes, logger, browserLink);
     addFileUploadRoutes(httpRoutes, logger);
@@ -133,6 +142,7 @@ void startWhenReady(
         shortcuts.copyItemText,
         new CursorMover(logger),
       );
+      reportAdministrator(eventPipe, logger);
       passHostConfig(eventPipe, {
         overlay,
         shortcuts,
@@ -147,7 +157,13 @@ void startWhenReady(
       uIOhook.start();
       let address: ListenAddress;
       try {
-        address = await startServer(appUpdater, logger, overlay, browserLink);
+        address = await startServer(
+          appUpdater,
+          logger,
+          overlay,
+          browserLink,
+          account,
+        );
       } catch (error) {
         dialog.showErrorBox(
           "Kalandra cannot start",
