@@ -5,6 +5,7 @@ import { RITUAL_PLACES, ritualGrid } from "@/web/stash-prices/ritual-grid";
 import {
   type Grid,
   type GridCorrection,
+  NORMAL_SIDE,
   stashGrid,
   tabSize,
   type Viewport,
@@ -61,12 +62,13 @@ const NONE: GridCorrection = { unit: "px", left: 0, top: 0, cell: 0 };
 
 const scenes = new Map<Viewport, SyntheticFrame>();
 
-/** Returns the left half of a dark scene, which holds every grid. Drawing it is slow, so it is drawn once per window. */
+/** Returns the left part of a dark scene, which holds every grid. Drawing it is slow, so it is drawn once per window. */
 function sceneOf(window: Viewport): SyntheticFrame {
   const known = scenes.get(window);
   if (known) return known;
   const { width, height } = window;
-  const scene = new SyntheticFrame(width / 2, height).gameWorld(true);
+  const reach = Math.ceil(Math.max(width / 2, height * 0.9));
+  const scene = new SyntheticFrame(reach, height).gameWorld(true);
   scenes.set(window, scene);
   return scene;
 }
@@ -125,13 +127,20 @@ function read(
   });
   const ritual = detector.showRitual(frame);
   if (!ritual && !detector.show(frame)) return "nothing";
-  const { grid, size } = detector.state;
+  const { grid, size, items } = detector.state;
   const off = Math.max(
     Math.abs(grid.left * dpr - drawn.left),
     Math.abs(grid.top * dpr - drawn.top),
   );
   const kind = ritual ? "Ritual" : `tab of ${size.columns} columns`;
-  return off <= MAX_OFF ? kind : `${kind}, ${Math.round(off)} pixels off`;
+  if (off > MAX_OFF) return `${kind}, ${Math.round(off)} pixels off`;
+  // The drawn lines are too thick for the small cells of a quad tab, whose items are then not all read
+  const drawnItems = filled * size.columns * size.rows;
+  const isCounted = size.columns === NORMAL_SIDE;
+  if (isCounted && items.length !== drawnItems) {
+    return `${kind}, ${items.length} of ${drawnItems} items`;
+  }
+  return kind;
 }
 
 function expected({ isRitual, columns }: Screen) {
@@ -145,7 +154,7 @@ describe.each(WINDOWS)(
     const canNudge = window.height < 2160;
 
     it.each(SCREENS)(
-      "shows its marks on the grid: $name",
+      "shows its marks on the grid and finds its items: $name",
       (screen) => {
         for (const picture of PICTURES) {
           const nudge = canNudge ? picture.nudge : 0;
