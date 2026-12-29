@@ -196,3 +196,4 @@ layout and its reasons.
 - 132: [The data tool's client strings are behind the app's](tasks/132-client-strings-behind-the-app.md)
 - 133: [Some places do not take black bars beside the game's picture into account](tasks/133-black-bars-outside-the-stash.md)
 - 134: [An item hotkey on controller buttons that the game uses copies nothing](tasks/134-controller-buttons-the-game-uses.md)
+- 135: [A copy of a clicked item goes on after the mouse left the item](tasks/135-copy-after-the-mouse-left.md)
