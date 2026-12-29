@@ -38,6 +38,7 @@ Expedition price checking** checked and disabled, since no other way is left. On
   (`ritual-items.ts`) compares those parts of each cell with `ORNAMENTS`, whatever their brightness, so it also works for the
   items that the game dims, since they cost more tribute than the player has, and with HDR on. The first corner had a likeness of 0.95 or
   more on 12 items in four screenshots, and 0.45 or less in their other cells. The size is the one whose last cell is most like the second.
+  Art can cover that ornament, as the tip of a shield did, so when one cell is the best size, `itemsIn()` gives the size from the art instead.
 - The other items, such as those of one cell, come from `itemsIn()`, as in a tab. The frame of the selected item hides its
   background near the corners, so an unclear cell is read again further inside.
 - `highlightView()` puts the bar and its buttons above the title of the window.

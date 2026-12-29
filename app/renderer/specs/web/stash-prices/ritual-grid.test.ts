@@ -9,10 +9,13 @@ import { findRitualItems } from "@/web/stash-prices/ritual-items";
 import {
   type GridCorrection,
   QUAD_SIDE,
+  sampleArea,
+  scaleGrid,
   stashGrid,
   type TabLayout,
 } from "@/web/stash-prices/stash-grid";
-import { realRitual, realTab } from "./grid-captures";
+import { drawScaled } from "./fake-capture";
+import { realRitual, realRitualShield, realTab } from "./grid-captures";
 import { mixColors } from "./mix-colors";
 import { DRAWING_MS, SyntheticFrame } from "./synthetic-stash";
 
@@ -59,6 +62,30 @@ describe("the Favours window of a Ritual", () => {
       expect(items.map(({ x, y, w, h }) => `${x},${y} ${w}x${h}`)).toEqual(
         found,
       );
+    },
+  );
+
+  it.each([false, true])(
+    "has one place for a shield whose art covers its last corner, at the size that the app reads, captured: %s",
+    (isCaptured) => {
+      const { image: screenshot, grid } = realRitualShield();
+      const image = isCaptured ? mixColors(screenshot, 0, 0) : screenshot;
+      const { width, height } = image;
+      const { scale } = sampleArea(image, grid);
+      const items = findRitualItems(
+        drawScaled(image, { width, height, scale }),
+        scaleGrid(grid, scale),
+      );
+
+      expect(items.map(({ x, y, w, h }) => `${x},${y} ${w}x${h}`)).toEqual([
+        "0,0 2x2",
+        "2,0 2x3",
+        "0,2 1x1",
+        "0,3 2x3",
+        "0,6 2x2",
+        "0,8 1x1",
+        "0,9 1x1",
+      ]);
     },
   );
 

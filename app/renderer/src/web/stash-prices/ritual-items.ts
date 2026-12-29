@@ -137,7 +137,9 @@ export function findRitualItems(image: PixelImage, placed: Grid): ItemPlace[] {
         }
       }
       return best.place;
-    });
+    })
+    // Art over the last corner can make one cell the best size, so the art gives the size there
+    .filter(({ w, h }) => w * h > 1);
   for (const { x, y, w, h } of marked) {
     for (let index = 0; index < w * h; index++) {
       states[(y + Math.floor(index / w)) * columns + x + (index % w)] = "empty";
