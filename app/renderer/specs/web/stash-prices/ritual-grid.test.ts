@@ -8,11 +8,13 @@ import {
 import { findRitualItems } from "@/web/stash-prices/ritual-items";
 import {
   type GridCorrection,
+  QUAD_SIDE,
   stashGrid,
   type TabLayout,
 } from "@/web/stash-prices/stash-grid";
 import { realRitual, realTab } from "./grid-captures";
 import { mixColors } from "./mix-colors";
+import { DRAWING_MS, SyntheticFrame } from "./synthetic-stash";
 
 const VIEW = { width: 2000, height: 1124, dpr: 1 };
 const NONE: GridCorrection = { unit: "px", left: 0, top: 0, cell: 0 };
@@ -101,6 +103,40 @@ describe("the Favours window of a Ritual", () => {
       expect(place).toBeNull();
     }
   });
+
+  // At these sizes, many lines of the tab are near those of the window, and the game can draw them a pixel off
+  it.each([
+    [1680, 1050],
+    [2560, 1080],
+  ])(
+    "is not found in an empty quad tab of the controller layout at %d x %d",
+    (width, height) => {
+      const view = { width, height, dpr: 1 };
+      const tab = { quad: true, folder: true, controller: true };
+      const grid = stashGrid(view, tab, NONE);
+
+      for (const right of [-1, 0, 1]) {
+        for (const down of [-1, 0, 1]) {
+          const moved = {
+            ...grid,
+            left: grid.left + right,
+            top: grid.top + down,
+          };
+          const image = new SyntheticFrame(1300, height)
+            .gameWorld(true)
+            .stash(moved, QUAD_SIDE, []);
+          const place = readGridPlace(
+            image,
+            RITUAL_PLACES,
+            (at) => ritualGrid(view, at),
+            RITUAL_SIZE,
+          );
+          expect(place, `moved by ${right}, ${down}`).toBeNull();
+        }
+      }
+    },
+    DRAWING_MS,
+  );
 
   it("is at the same place from the left and from the middle only on a 16:9 screen", () => {
     const [fromMiddle, , fromLeft] = RITUAL_PLACES;

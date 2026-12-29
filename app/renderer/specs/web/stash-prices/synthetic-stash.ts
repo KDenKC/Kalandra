@@ -18,6 +18,9 @@ export const LAYOUTS: TabLayout[] = [false, true].flatMap((quad) =>
   GRID_PLACES.map((place) => ({ quad, ...place })),
 );
 
+/** The time for a test that draws many frames: 10 of them took up to 5.6 seconds on CI, over Vitest's limit of 5. */
+export const DRAWING_MS = 30_000;
+
 type Rgb = readonly [number, number, number];
 
 // The colors of docs/reference-images/DumpSortCurrency.jpg
@@ -39,13 +42,14 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-/** An item in the tab, by its cells, with a red background when the character cannot use it. */
+/** An item in the tab, by its cells, with a red background when the character cannot use it, and the share its art fills. */
 export interface SyntheticItem {
   x: number;
   y: number;
   w: number;
   h: number;
   unusable?: boolean;
+  art?: number;
 }
 
 /** A frame of the game window drawn from the parts of a real stash tab, with noise on every pixel. */
@@ -100,8 +104,8 @@ export class SyntheticFrame implements PixelImage {
       this.ellipse(
         left + width / 2,
         top + height / 2,
-        width * 0.35,
-        height * 0.35,
+        (width * (item.art ?? 0.7)) / 2,
+        (height * (item.art ?? 0.7)) / 2,
         ART,
       );
     }
