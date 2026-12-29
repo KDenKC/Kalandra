@@ -14,7 +14,7 @@ import {
 } from "@/web/stash-prices/stash-grid";
 import { realRitual, realTab } from "./grid-captures";
 import { mixColors } from "./mix-colors";
-import { SyntheticFrame } from "./synthetic-stash";
+import { DRAWING_MS, SyntheticFrame } from "./synthetic-stash";
 
 const VIEW = { width: 2000, height: 1124, dpr: 1 };
 const NONE: GridCorrection = { unit: "px", left: 0, top: 0, cell: 0 };
@@ -135,6 +135,7 @@ describe("the Favours window of a Ritual", () => {
         }
       }
     },
+    DRAWING_MS,
   );
 
   it("is at the same place from the left and from the middle only on a 16:9 screen", () => {

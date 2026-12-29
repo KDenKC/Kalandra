@@ -9,7 +9,12 @@ import {
 } from "@/web/stash-prices/stash-grid";
 import { drawScaled } from "./fake-capture";
 import { realFullTab, realHdrTab, realRingTab, realTab } from "./grid-captures";
-import { LAYOUTS, type SyntheticItem, SyntheticFrame } from "./synthetic-stash";
+import {
+  DRAWING_MS,
+  LAYOUTS,
+  type SyntheticItem,
+  SyntheticFrame,
+} from "./synthetic-stash";
 
 const gridOf = (layout: TabLayout): Grid =>
   stashGrid({ width: 1920, height: 1080, dpr: 1 }, layout, {
@@ -164,6 +169,7 @@ describe("readGridLayout", () => {
         }
       }
     },
+    DRAWING_MS,
   );
 
   it.each(LAYOUTS)(

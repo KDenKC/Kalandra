@@ -18,6 +18,9 @@ export const LAYOUTS: TabLayout[] = [false, true].flatMap((quad) =>
   GRID_PLACES.map((place) => ({ quad, ...place })),
 );
 
+/** The time for a test that draws many frames: 10 of them took up to 5.6 seconds on CI, over Vitest's limit of 5. */
+export const DRAWING_MS = 30_000;
+
 type Rgb = readonly [number, number, number];
 
 // The colors of docs/reference-images/DumpSortCurrency.jpg
