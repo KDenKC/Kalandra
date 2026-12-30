@@ -100,10 +100,7 @@ main returns on `/config`. The pre-commit hook runs `versioncheck.py` when a `.j
    `Version check passed. All versions are consistent.`
 4. **Run the checks** that [AGENTS.md](../../../AGENTS.md#what-every-change-must-pass) lists for
    the parts changed since the last release, and `pre-commit run --all-files` for the bump itself.
-5. **Commit the bump on its own**, for example `chore: set the version to X.Y.Z`. For the first release with the browser
-   extension and the sign-in, also add a commit that shows their pages once the website is online: in `docs/.vitepress/config.js`, remove
-   `browser-extension.md` and `sign-in.md` from `srcExclude`, and add `{ text: 'Stash prices in a browser', link: '/browser-extension' }`
-   under Stash prices and `{ text: 'Sign in with Discord', link: '/sign-in' }` under the estimated value.
+5. **Commit the bump on its own**, for example `chore: set the version to X.Y.Z`.
 6. **Push to master.** You should see:
    - a Build run, which the bump starts because it changes `app/main/package.json`, whose `tests` jobs
      pass, whose two `package` jobs each print a `latest*.yml` with `version: X.Y.Z` in their Hash step, and

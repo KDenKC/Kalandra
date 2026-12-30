@@ -2,9 +2,8 @@
 title: Stash prices in a browser
 ---
 
-Kalandra's website shows your public stash tabs in a browser and prices the items that you click. It needs no overlay, so
-it also works when you play on a console. If you do use the overlay, the same extension gives its price checks
-[a higher limit](#use-it-with-the-overlay).
+Kalandra's website shows your public stash tabs in a browser and prices the items that you click. It needs no overlay.
+If you do use the overlay, the same extension gives its price checks [a higher limit](#use-it-with-the-overlay).
 
 The website is at [kalandra.ashoal.com](https://kalandra.ashoal.com). Sign in with Discord there, and enter your Path of Exile account
 name with its number, such as `Name#1234`, on the account page.
@@ -36,7 +35,7 @@ The trade site allows about 30 searches in 5 minutes, and more when the browser 
 [pathofexile.com](https://www.pathofexile.com/login). Kalandra's overlay on the same connection counts too. Items that you click in the
 grid wait for their turn.
 
-The website keeps your tabs for the days that you set on the account page. You can open them in any browser, also on a phone or a console.
+The website keeps your tabs for the days that you set on the account page. You can open them in any browser, also on a phone.
 
 ## Use it with the overlay
 

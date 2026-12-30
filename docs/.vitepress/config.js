@@ -7,9 +7,8 @@ export default defineConfig({
   description: 'A Path of Exile 2 overlay for price checking items, with widgets for maps, stash search, XP tracking and more.',
   base: BASE,
   mpa: true,
-  // The developer docs are read on GitHub, not on this site. The pages of the browser extension and of the sign-in wait
-  // for the first release with them, since they link to what does not exist before that (docs/dev/runbooks/release.md, step 5)
-  srcExclude: ['dev/**', 'browser-extension.md', 'sign-in.md'],
+  // The developer docs are read on GitHub, not on this site
+  srcExclude: ['dev/**'],
   head: [
     ['link', { rel: 'shortcut icon', type: 'image/png', href: `${BASE}favicon.png` }]
   ],
@@ -54,6 +53,7 @@ export default defineConfig({
         items: [
           { text: 'Price check', link: '/price-check' },
           { text: 'Estimated value', link: '/suggested-price' },
+          { text: 'Sign in with Discord', link: '/sign-in' },
           { text: 'Item info', link: '/item-info' },
           { text: 'Map check', link: '/map-check' },
           { text: 'Private leagues', link: '/private-leagues' }
@@ -65,6 +65,7 @@ export default defineConfig({
           { text: 'Widgets', link: '/widgets' },
           { text: 'Stash search', link: '/stash-search' },
           { text: 'Stash prices', link: '/stash-prices' },
+          { text: 'Stash prices in a browser', link: '/browser-extension' },
           { text: 'Expedition prices', link: '/expedition-prices' },
           { text: 'Ritual prices', link: '/ritual-prices' },
           { text: 'Currency flip', link: '/currency-flip' },
