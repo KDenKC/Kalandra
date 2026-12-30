@@ -118,6 +118,10 @@ async function sendAs(
   knownLimits.add(limits);
   if (!isBrowser) isAppSignedIn[kind] = isSignedIn;
   else if (!isSignedIn) recheckAt = Date.now() + RECHECK_MS;
+  else if (Host.browserLink.value.isSignedIn === false) {
+    // A 401 changes nothing in main, so main sends no change after the next sign-in either
+    Host.browserLink.value = { ...Host.browserLink.value, isSignedIn: true };
+  }
   return response;
 }
 

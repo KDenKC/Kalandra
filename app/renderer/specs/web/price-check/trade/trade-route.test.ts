@@ -256,6 +256,8 @@ describe("a search that the trade site answers only with a sign-in", () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(await exchange()).toBe(200);
     expect(senders()).toEqual(["main", "browser", "browser"]);
+    // Main never got the refusal as a change, so it sends the page none now
+    expect(Host.browserLink.value.isSignedIn).toBe(true);
   });
 });
 
