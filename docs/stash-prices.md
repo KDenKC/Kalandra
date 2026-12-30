@@ -115,6 +115,8 @@ Values in **% of screen height** stay right when you change the resolution.
   without a search.
 - A unique gets a search when at least 2 in 5 of its rolls are in the best tenth of their range, since the price estimate does not look at
   rolls. When too few such items are for sale, it keeps the price estimate and is never marked as trash.
+- A magic or rare tablet gets a search with its modifiers, since the price estimate is the same for every tablet of its kind and rarity. When too
+  few such tablets are for sale, it keeps the price estimate and is never marked as trash. An unidentified one keeps it without a search.
 - Every other item gets one trade search and its [estimated value](/suggested-price): at most one every 3 seconds.
 
 Kalandra searches the trade site only after you click an item, except for [the appraiser](#price-a-whole-tab), which **Use alternative Stash / Expedition price checking** turns off. Your price checks go first: no item is searched while the price

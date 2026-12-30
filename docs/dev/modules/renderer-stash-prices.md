@@ -23,6 +23,7 @@ price of one item, the marks, the layer and the settings. The trade site, the pr
   a click makes a [sample](price-samples.md) when the user shares price checks. It is also the search of the
   [Expedition gems](expedition-prices.md). A unique in the price file is searched too when `enableHighRolls()`
   (`high-rolls.ts`) turns on the filters of its high rolls, not of a property such as DPS or armour; with too few listings it keeps the file's price with `isAtLeast`, never `trash`.
+  So is an identified magic or rare tablet, by its modifiers: the file has one price for every tablet of a base and rarity.
 - `countDone()` in `price-counts.ts` counts the items with a result, and `barText()` in `pricing-text.ts` writes the
   bar's text: "N of M priced", once there is an item, and why the searches wait.
 
