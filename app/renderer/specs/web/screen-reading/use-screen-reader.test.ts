@@ -16,6 +16,7 @@ import type { Config } from "@/web/Config";
 import type { TextImage } from "@/web/expedition-prices/reward-text-image";
 import { screenReadingDefault } from "@/web/screen-reading/settings";
 import type { PixelImage } from "@/web/stash-prices/cell-classifier";
+import { RareItem } from "@specs/Parser/items";
 import { RITUAL_PLACES, ritualGrid } from "@/web/stash-prices/ritual-grid";
 import { stashGrid } from "@/web/stash-prices/stash-grid";
 import {
@@ -668,6 +669,62 @@ describe("the pricing mode after the player changed the tab", () => {
     expect([marks.ritual, isOn.value]).toEqual([true, true]);
     expect(game.readings).toBe(3);
   });
+
+  it("copies the item at a cell of a Ritual without a box, and draws its box around it", async () => {
+    const { marks } = await open();
+    (await import("@/web/parser-settings")).connectParserSettings();
+    const { AppConfig } = await import("@/web/Config");
+    AppConfig().ritualPrices = true;
+    await enter("MapWharf");
+    await press(RITUAL);
+    await click();
+    const { usePricingMode } = await import(
+      "@/web/stash-prices/use-pricing-mode"
+    );
+    const { pressAt } = usePricingMode();
+    const { left, top, cell } = marks.grid;
+    const at = { x: left + 11.5 * cell, y: top + 9.5 * cell };
+    sent = [];
+    pressAt(at.x, at.y);
+    expect(sent).toContainEqual({
+      name: "OVERLAY->MAIN::copy-item",
+      payload: { id: "item-11-9", at: null },
+    });
+
+    const [x, y] = [window.screenX + at.x, window.screenY + at.y];
+    await receive("MAIN->OVERLAY::item-copied", {
+      id: "item-11-9",
+      text: RareItem.rawText,
+      area: { left: x, top: y, right: x, bottom: y },
+    });
+    expect(marks.items).toEqual([
+      { x: 0, y: 0, w: 2, h: 3 },
+      { x: 10, y: 6, w: 2, h: 4 },
+    ]);
+    const { usePicturePricer } = await import(
+      "@/web/stash-prices/use-picture-pricer"
+    );
+    const { prices } = usePicturePricer();
+    await nextTick();
+    expect([...prices.value.keys()]).toEqual(["item-10-6"]);
+
+    await press(RITUAL);
+    await press(RITUAL);
+    expect(prices.value.size).toBe(0);
+  });
+
+  it("copies nothing at a cell of a stash tab without a box", async () => {
+    const { marks } = await open();
+    await click();
+    const { usePricingMode } = await import(
+      "@/web/stash-prices/use-pricing-mode"
+    );
+    const { left, top, cell } = marks.grid;
+    const { items } = marks;
+    sent = [];
+    usePricingMode().pressAt(left + 11.5 * cell, top + 9.5 * cell);
+    expect([sent, marks.items]).toEqual([[], items]);
+  });
 });
 
 describe("the button above the experience bar", () => {
@@ -988,6 +1045,30 @@ describe("the prices that a controller asks for", () => {
         id: "item-0-0",
         at: {
           x: Math.round(window.screenX + left + cell),
+          y: Math.round(window.screenY + top + 1.5 * cell),
+        },
+      },
+    });
+  });
+
+  it("send the mouse to the middle of a cell in a Ritual, since the middle of a box can be between two items", async () => {
+    const cursor = await import("@/web/controller/cursor");
+    const { marks } = await start({ config: { ritualPrices: true } });
+    await enter("MapWharf");
+    await press(RITUAL, true);
+    const { mode } = await use();
+    mode.press("pricing-mode");
+    sent = [];
+    const selected = vi.spyOn(cursor, "cursorElement");
+    selected.mockReturnValue(Object.create(null));
+    mode.press("item-0-0");
+    const { left, top, cell } = marks.grid;
+    expect(sent).toContainEqual({
+      name: "OVERLAY->MAIN::copy-item",
+      payload: {
+        id: "item-0-0",
+        at: {
+          x: Math.round(window.screenX + left + 0.5 * cell),
           y: Math.round(window.screenY + top + 1.5 * cell),
         },
       },

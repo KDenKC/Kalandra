@@ -50,6 +50,17 @@ Expedition price checking** checked and disabled, since no other way is left. On
 - The gray frame of a deferred item that costs too much tribute is not looked for. Such an item can show no background, so a place of
   one cell needs none. A larger one does, since an item's description over the window has none.
 - The frame of the selected item hides its background near the corners, so an unclear cell is read again further inside.
+- The picture is only the first guess of the items: no sign in it gives the size of all of them. The text that a click copies has the exact size
+  (`sizeOfText()`), so `createRitualClicks()` (`ritual-clicks.ts`) finds the items again after each copy. `findRitualItems()` then gives each
+  clicked item a place of its own size around the clicked cell, also where the picture shows no item, and divides the other cells anew.
+  In 11 real windows and 240 packed at random from their items, one click on any wrong item gave its right place and moved no right one.
+- An item's description over the window hides others. A clicked item there takes cells that the picture shows as empty rather than those of its neighbors, but
+  nothing shows where it starts: in a picture whose description hid eight items, 21 of 32 single clicks gave the right place. With a click on each item, all were right.
+- A click on a cell without a box adds a box of one cell there and copies the item. The box goes when the game copies nothing.
+- A box can get another first cell, and so another `itemId()`. `move()` of the pricer moves the prices, and the correction waits until no other copy
+  is running, whose answer has the id of the old box. `reads` of the detector tells the pricer a new picture from a correction.
+- When the mouse went from one cell to another during a copy in a box of the wrong size, the text can be that of another item, so the box shows a warning sign. In a box of the right size it is
+  priced, but does not count as a sign for the place.
 - `highlightView()` puts the bar and its buttons above the title of the window.
 
 ## A click
@@ -122,6 +133,6 @@ ends when the game gets the focus back for more than a copy, or when the marks h
 items that wait can then be clicked again. `PricingBoxes.vue` draws the boxes.
 
 **Tests.** `picture-items.test.ts` reads crops of the two screenshots, `ritual-grid.test.ts` those of a Ritual, `picture-pricer.test.ts` prices real item texts with a fake
-search, `use-spot-prices.test.ts` clicks without a picture, `stash-highlights.test.ts` checks the boxes, the buttons and the end of the mode, `use-screen-reader.test.ts` the messages of a
+search, `ritual-clicks.test.ts` corrects the boxes of a Ritual, `use-spot-prices.test.ts` clicks without a picture, `stash-highlights.test.ts` checks the boxes, the buttons and the end of the mode, `use-screen-reader.test.ts` the messages of a
 click, and `item-copier.test.ts` in main the order of a copy. Whether the game sees the cursor in time needs the game. On 2026-12-23
 the maintainer priced items in the window of a Ritual there.
