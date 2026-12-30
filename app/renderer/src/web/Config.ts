@@ -189,10 +189,12 @@ export interface Config {
   priceOverlay: boolean;
   /** Whether the thanks to the projects that Kalandra is built on show under the Settings window. */
   showCredits: boolean;
+  /** Whether the guided setup has opened by itself, which it does once. */
+  setupShown: boolean;
 }
 
 export const defaultConfig = (): Config => ({
-  configVersion: 83,
+  configVersion: 84,
   overlayKey: "Shift + Space",
   overlayBackground: "rgba(129, 139, 149, 0.15)",
   overlayBackgroundClose: true,
@@ -273,6 +275,7 @@ export const defaultConfig = (): Config => ({
   exactGemLevels: false,
   priceOverlay: false,
   showCredits: true,
+  setupShown: false,
 });
 
 export function upgradeConfig(_config: Config): Config {
@@ -980,6 +983,11 @@ export function upgradeConfig(_config: Config): Config {
   if (config.configVersion < 83) {
     addSearchPace(config.widgets);
     config.configVersion = 83;
+  }
+
+  if (config.configVersion < 84) {
+    config.setupShown ??= false;
+    config.configVersion = 84;
   }
 
   return config as Config;

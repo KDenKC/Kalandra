@@ -11,6 +11,7 @@ server allows it ([ADR-0018](../adr/ADR-0018-appraiser-can-be-removed.md)).
   layout and items of the user's tab for systems without a picture.
 - `gems.ts`: `areGemsRunning()` says whether the gems of a panel need no click, and `gemPause()` why their searches wait: the reader checks the tab, or the budget is used.
 - `queue-block.ts`: `queueBlocks` counts the searches that the trade site refused with a `403`, for the note that `use-screen-reader.ts` shows.
+- `setup.ts` and `SetupTab.vue` are the last step of the [guided setup](guided-setup.md), which starts the appraiser of the tab.
 - `WidgetAppraiser.vue` is the widget `appraiser`: the panel with the status, the searches used, the 8 most valuable items,
   **Refresh** and **Load all**. Its config entry (`widget.ts`) holds the settings: `enabled` (true), `tabName` (`kalandra`), `intervalMinutes` (10, read as 5 to 1440),
   `searchPace` (40, read as 1 to 60), `searchBudget` (400), `maxItems` (144), and `quadTab`, `folderTab` and `controllerLayout` (false), which only a system without a picture
@@ -66,6 +67,7 @@ way around the switch.
    - `saved-prices/`, its setting on the page of the estimated value, and `app/main/src/account/saved-prices.ts`: nothing else uses them.
    - `screen-reading/`: `use-screen-reader.ts` (the tab without a picture and the two notes), `screen-note.ts` (the texts and `tab`), `ScreenNote.vue` (`tab`), `use-controller-prices.ts`, and `settings-price-overlay.vue`, where a
      disabled, checked checkbox takes the place of `PricingChoice`.
+   - `setup/`: the last step in `setup-steps.ts` and `settings-setup.vue`, and `holdTab()` in `SetupOverlays.vue`.
    - `overlay/widget-registry.ts`, `overlay/WidgetMenu.vue` and `missing-widgets.ts`.
 2. In `Config.ts`, add a step that removes each `appraiser` widget. The `< 75` and `< 77` steps need nothing of the folder and stay.
 3. Delete the `appraiser` block of each `app_i18n.json`, and the widget from `widget-registry.test.ts`, `widget-menu.test.ts` and `config-upgrade.test.ts`.

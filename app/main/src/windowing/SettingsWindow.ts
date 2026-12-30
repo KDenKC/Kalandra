@@ -1,8 +1,9 @@
 import path from "path";
 import { app, BrowserWindow } from "electron";
-import { SETTINGS_HASH } from "../../../ipc/settings-window";
+import { SETTINGS_HASH, SETUP_HASH } from "../../../ipc/settings-window";
 import { type Logger, logRejection } from "../RemoteLogger";
 import type { RunKey } from "../run-key";
+import type { ServerEvents } from "../server";
 import { loadOwnPage } from "./own-page";
 import { keepOnOwnPage, openWebLink } from "./page-links";
 
@@ -13,15 +14,19 @@ export class SettingsWindow {
   pageUrl?: string;
 
   constructor(
+    server: Pick<ServerEvents, "onEventAnyClient">,
     private readonly logger: Logger,
     private readonly runKey: Pick<RunKey, "giveTo">,
   ) {
     // Electron quits when the last window closes, which is this one with --no-overlay
     app.on("window-all-closed", () => undefined);
+    server.onEventAnyClient("CLIENT->MAIN::user-action", ({ action }) => {
+      if (action === "open-setup") this.open(SETUP_HASH);
+    });
   }
 
-  /** Opens the window, or brings the open one to the front. */
-  open() {
+  /** Opens the window at a page, or brings the open one to the front as it is. */
+  open(hash = SETTINGS_HASH) {
     if (this.pageUrl === undefined) return;
     if (this.window) {
       if (this.window.isMinimized()) this.window.restore();
@@ -54,7 +59,7 @@ export class SettingsWindow {
       openWebLink(url, this.logger, "Settings");
       return { action: "deny" };
     });
-    loadOwnPage(window, this.runKey, `${this.pageUrl}${SETTINGS_HASH}`).catch(
+    loadOwnPage(window, this.runKey, `${this.pageUrl}${hash}`).catch(
       logRejection(this.logger, "Settings", "load the page"),
     );
   }

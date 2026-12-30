@@ -63,6 +63,7 @@ describe("the address of Host.init()", () => {
   it.each([
     ["", "ws://localhost:4000/events"],
     ["#settings", "ws://localhost:4000/events?settings"],
+    ["#setup", "ws://localhost:4000/events?settings"],
   ])("for a page that ends in %j is %s", async (hash, url) => {
     vi.resetModules();
     vi.stubGlobal("window", { location: { host: "localhost:4000", hash } });

@@ -43,6 +43,11 @@ const isAppSignedIn = shallowReactive<Record<TradeRequestKind, boolean | null>>(
 );
 let recheckAt = 0;
 
+/** Returns whether the trade site of the user's language shares the sign-in that the browser extension uses. */
+export function isBrowserSite(): boolean {
+  return isLinkedSite(tradeApi().host);
+}
+
 /**
  * Returns whether the next request goes through the browser. The app's own first request shows whether its sign-in
  * works, and brings the limits that the searches of the browser count against too.
@@ -50,7 +55,7 @@ let recheckAt = 0;
 function usesBrowser(kind: TradeRequestKind): boolean {
   const { isConnected, isSignedIn } = Host.browserLink.value;
   if (!isConnected || isAppSignedIn[kind] !== false) return false;
-  if (!isLinkedSite(tradeApi().host)) return false;
+  if (!isBrowserSite()) return false;
   return isSignedIn !== false || Date.now() >= recheckAt;
 }
 
@@ -83,6 +88,11 @@ function noteRefusal(kind: TradeRequestKind, isBrowser: boolean): void {
   }
   Host.browserLink.value = { ...Host.browserLink.value, isSignedIn: false };
   recheckAt = Date.now() + RECHECK_MS;
+}
+
+/** Lets the next request go through the browser at once, for a user who has just signed in there. */
+export function askBrowserAgain(): void {
+  recheckAt = 0;
 }
 
 /** Sends a request when the limits of its way allow it. Throws a NotSentError when main did not send it. */

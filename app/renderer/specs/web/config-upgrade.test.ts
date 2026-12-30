@@ -875,6 +875,24 @@ describe("upgradeConfig", () => {
     },
   );
 
+  it.each([
+    [undefined, false],
+    [true, true],
+  ])(
+    "opens the guided setup once for a version 83 config: %s",
+    (saved, expected) => {
+      const config = asSaved(actual.defaultConfig());
+      config.configVersion = 83;
+      Reflect.deleteProperty(config, "setupShown");
+      if (saved !== undefined) config.setupShown = saved;
+
+      const upgraded = upgrade(config);
+
+      expect(upgraded.setupShown).toBe(expected);
+      expect(upgraded.configVersion).toBe(actual.defaultConfig().configVersion);
+    },
+  );
+
   it("uses F7 for nothing else in a new config", () => {
     const text = JSON.stringify(actual.defaultConfig());
     expect(text.split('"F7"')).toHaveLength(2);

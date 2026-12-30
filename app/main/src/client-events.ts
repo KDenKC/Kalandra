@@ -86,7 +86,8 @@ const READERS: { [Name in ClientEventName]: Reader<Name> } = {
     if (
       action === "check-for-update" ||
       action === "update-and-restart" ||
-      action === "quit"
+      action === "quit" ||
+      action === "open-setup"
     ) {
       return { action };
     }

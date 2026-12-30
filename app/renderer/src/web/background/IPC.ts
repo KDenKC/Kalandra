@@ -15,7 +15,7 @@ import {
 } from "@ipc/settings-import";
 import type { UnregisteredHotkey } from "@ipc/hotkeys";
 import { type RequestSender, SENDER_HEADER } from "@ipc/request-sender";
-import { SETTINGS_EVENTS, SETTINGS_HASH } from "@ipc/settings-window";
+import { SETTINGS_EVENTS, showsOnlySettings } from "@ipc/settings-window";
 import { shallowRef } from "vue";
 import { NoAccessError } from "./no-access";
 import { ownFetch, ownSocket } from "./own-server";
@@ -97,7 +97,7 @@ class HostTransport {
       this.focus.value = focus;
     });
     const { hash } = window.location;
-    const events = hash === SETTINGS_HASH ? SETTINGS_EVENTS : "/events";
+    const events = showsOnlySettings(hash) ? SETTINGS_EVENTS : "/events";
     let wasOpen = false;
     await new Promise((resolve) => {
       this.socket = ownSocket(events, {

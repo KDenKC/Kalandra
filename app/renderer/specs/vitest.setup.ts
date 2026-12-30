@@ -171,6 +171,7 @@ export const defaultConfigMock = (overrides: Partial<Config> = {}) => {
     exactGemLevels: false,
     priceOverlay: true,
     showCredits: true,
+    setupShown: true,
     accountName: "TestAccount",
     stashScroll: false,
     language: "en",
