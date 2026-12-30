@@ -16,18 +16,25 @@ interface Division {
   rest?: Division;
 }
 
-/** Returns the places that cover each used cell once, and no other, with the least sum of their costs. */
+/** Returns the places that cover each used cell once, an optional one at most once, and no other, with the least sum of their costs. */
 export function divideCells(
   isUsed: (x: number, y: number) => boolean,
   { columns, rows }: GridSize,
   costOf: (place: ItemPlace) => number,
+  isOptional: (x: number, y: number) => boolean = () => false,
 ): ItemPlace[] {
   const total = columns * rows;
   const used = Array.from({ length: total }, (_, cell) =>
     isUsed(Math.floor(cell / rows), cell % rows),
   );
+  const optional = Array.from(
+    { length: total },
+    (_, cell) =>
+      !used[cell] && isOptional(Math.floor(cell / rows), cell % rows),
+  );
+  const isOpen = used.map((isNeeded, cell) => isNeeded || optional[cell]);
   /** The places that start at each cell, each with a bit for every cell of it, counted down each column from there. */
-  const startingAt = used.map((isStart, cell) => {
+  const startingAt = isOpen.map((isStart, cell) => {
     const x = Math.floor(cell / rows);
     const y = cell % rows;
     if (!isStart) return [];
@@ -37,7 +44,7 @@ export function divideCells(
         { length: w * h },
         (_, at) => (at % w) * rows + Math.floor(at / w),
       );
-      if (!steps.every((step) => used[cell + step])) return [];
+      if (!steps.every((step) => isOpen[cell + step])) return [];
       const bits = steps.reduce((sum, step) => sum | (1 << step), 0);
       const place = { x, y, w, h };
       return [{ place, bits, cost: costOf(place) }];
@@ -49,7 +56,7 @@ export function divideCells(
   const divide = (from: number, coveredFrom: number): Division => {
     let cell = from;
     let covered = coveredFrom;
-    while (cell < total && (covered & 1 || !used[cell])) {
+    while (cell < total && (covered & 1 || !isOpen[cell])) {
       cell += 1;
       covered >>>= 1;
     }
@@ -58,7 +65,9 @@ export function divideCells(
     const earlier = known.get(key);
     if (earlier) return earlier;
 
-    let best: Division = { cost: Infinity };
+    let best: Division = optional[cell]
+      ? divide(cell + 1, covered >>> 1)
+      : { cost: Infinity };
     for (const { place, bits, cost } of startingAt[cell]) {
       if (covered & bits) continue;
       const rest = divide(cell + 1, (covered | bits) >>> 1);

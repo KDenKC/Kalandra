@@ -11,7 +11,10 @@ import {
 } from "@/web/stash-prices/cell-classifier";
 import { createPlaceCost } from "@/web/stash-prices/place-cost";
 import type { ItemPlace } from "@/web/stash-prices/picture-items";
-import { findRitualItems } from "@/web/stash-prices/ritual-items";
+import {
+  type ClickedItem,
+  findRitualItems,
+} from "@/web/stash-prices/ritual-items";
 import {
   type Grid,
   type GridCorrection,
@@ -107,6 +110,7 @@ describe("the Favours window of a Ritual", () => {
     draw: (image: PixelImage, grid: Grid) => PixelImage,
     isCaptured: boolean,
     move = 0,
+    clicked: ClickedItem[] = [],
   ) => {
     const { image: screenshot, gridOf } = realRitual("keyboard");
     const grid = gridOf(RITUAL_PLACES[0]);
@@ -117,6 +121,7 @@ describe("the Favours window of a Ritual", () => {
     const places = findRitualItems(
       drawScaled(image, { width, height, scale }),
       scaleGrid({ ...grid, left: grid.left + move }, scale),
+      clicked,
     );
     const inCrop = places.filter(({ x }) => x < 7).map(show);
     expect(inCrop).toEqual(expect.arrayContaining(WITH_TRIBUTE));
@@ -312,6 +317,135 @@ describe("the Favours window of a Ritual", () => {
       expect(found).toEqual(items.map(show).sort());
     }
   });
+
+  const dark = (x: number, y: number): DrawnItem => ({
+    ...small(x, y),
+    art: [],
+  });
+  /** An item two cells wide with its art in the middle. */
+  const wide = (y: number, h: number): DrawnItem => ({
+    ...{ x: 3, y, w: 2, h },
+    background: "blue",
+    art: [[0.2, 0.2, 1.8, h - 0.2]],
+  });
+  it.each<
+    [string, DrawnItem[], ItemPlace[], string[], ClickedItem[], string[]]
+  >([
+    [
+      "an item that looks like two",
+      [small(3, 0), small(3, 1)],
+      [],
+      ["3,0 1x1", "3,1 1x1"],
+      [{ x: 3, y: 1, w: 1, h: 2, text: "flask" }],
+      ["3,0 1x2"],
+    ],
+    [
+      "two items of one size that look like one between them",
+      [wide(0, 1), wide(1, 2), wide(3, 1)],
+      [],
+      ["3,0 2x1", "3,1 2x2", "3,3 2x1"],
+      [
+        { x: 3, y: 1, w: 2, h: 2, text: "boots" },
+        { x: 4, y: 2, w: 2, h: 2, text: "gloves" },
+      ],
+      ["3,0 2x2", "3,2 2x2"],
+    ],
+    [
+      "an item whose art is at the end beside an empty cell",
+      [
+        {
+          ...{ x: 3, y: 1, w: 1, h: 2 },
+          background: "blue",
+          art: [[0.2, 0.06, 0.8, 0.3]],
+        },
+      ],
+      [],
+      ["3,1 1x2"],
+      [{ x: 3, y: 1, w: 1, h: 2, text: "flask" }],
+      ["3,1 1x2"],
+    ],
+    [
+      "a frame around more than the item",
+      [],
+      [{ x: 3, y: 0, w: 2, h: 2 }],
+      ["3,0 2x2"],
+      [{ x: 3, y: 0, w: 1, h: 2, text: "flask" }],
+      ["3,0 1x2"],
+    ],
+    [
+      "a frame around a part of the item",
+      [small(4, 0)],
+      [single(3, 0)],
+      ["3,0 1x1", "4,0 1x1"],
+      [{ x: 4, y: 0, w: 2, h: 1, text: "belt" }],
+      ["3,0 2x1"],
+    ],
+    [
+      "an item that does not show, in the last corner",
+      [],
+      [],
+      [],
+      [{ x: 6, y: 9, w: 1, h: 4, text: "quarterstaff" }],
+      ["6,6 1x4"],
+    ],
+    [
+      "a hidden item beside visible neighbors, without breaking them",
+      [wide(0, 2), wide(2, 2), { ...wide(3, 2), x: 5 }],
+      [],
+      ["3,0 2x2", "3,2 2x2", "5,3 2x2"],
+      [{ x: 5, y: 1, w: 2, h: 3, text: "armour" }],
+      ["3,0 2x2", "3,2 2x2", "5,0 2x3", "5,3 2x2"],
+    ],
+    [
+      "a hidden item beside two small ones",
+      [small(4, 0), small(4, 1)],
+      [],
+      ["4,0 1x1", "4,1 1x1"],
+      [{ x: 5, y: 0, w: 2, h: 2, text: "boots" }],
+      ["4,0 1x1", "4,1 1x1", "5,0 2x2"],
+    ],
+    [
+      "a hidden item beside one with its art at that side",
+      [
+        {
+          ...{ x: 4, y: 0, w: 1, h: 2 },
+          background: "blue",
+          art: [[0.75, 0.2, 0.97, 1.8]],
+        },
+      ],
+      [],
+      ["4,0 1x2"],
+      [{ x: 5, y: 0, w: 2, h: 2, text: "boots" }],
+      ["4,0 1x2", "5,0 2x2"],
+    ],
+    [
+      "an item beside a frame, which no other item takes",
+      [{ ...wide(1, 1), art: [[0.2, 0.3, 1.8, 0.7]] }, dark(5, 0)],
+      [single(5, 1)],
+      ["3,1 2x1", "5,0 1x1", "5,1 1x1"],
+      [{ x: 4, y: 1, w: 2, h: 1, text: "belt" }],
+      ["3,1 2x1", "5,0 1x1", "5,1 1x1"],
+    ],
+    [
+      "two hidden items clicked together without overlapping",
+      [wide(0, 2), wide(2, 2), wide(4, 2)],
+      [],
+      ["3,0 2x2", "3,2 2x2", "3,4 2x2"],
+      [
+        { x: 5, y: 0, w: 2, h: 4, text: "bow" },
+        { x: 5, y: 4, w: 2, h: 2, text: "boots" },
+      ],
+      ["3,0 2x2", "3,2 2x2", "3,4 2x2", "5,0 2x4", "5,4 2x2"],
+    ],
+  ])(
+    "gives a clicked item its own size: %s",
+    (_, items, deferred, before, clicked, after) => {
+      const draw = (image: PixelImage, grid: Grid) =>
+        drawDeferred(drawItems(image, grid, items), grid, deferred);
+      expect(findDrawn(draw, false)).toEqual(before);
+      expect(findDrawn(draw, false, 0, clicked)).toEqual(after);
+    },
+  );
 
   it("needs only one ornament, since art can cover the other", () => {
     const { image, grid } = realRitualShield();
