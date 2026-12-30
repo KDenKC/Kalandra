@@ -42,7 +42,7 @@ Expedition price checking** checked and disabled, since no other way is left. On
   lines through real items has no art on it, such as in a thin weapon.
 - The game draws an ornament in the top left and the bottom right corner of an item, which lowers the cost. `cornerLikeness()`
   (`corner-marks.ts`) compares them whatever their brightness, so it also works for items that the game dims, since they cost more
-  tribute than the player has, and with HDR on. Art can cover an ornament, and three of the real windows had none.
+  tribute than the player has, and with HDR on. Art can cover an ornament, so one alone counts too. Three of the real windows had none.
 - A deferred item has a gold frame along the inside of its cells, a stack size and a badge, which can hide all of its background.
   `findFramedItems()` (`framed-items.ts`) finds these first, by that frame and the dark gap around it, which also gives their size.
   Only items of one cell were in a screenshot; the larger ones in the tests are drawn. The frames are brighter than the lines, so

@@ -5,7 +5,11 @@ import {
   RITUAL_SIZE,
   ritualGrid,
 } from "@/web/stash-prices/ritual-grid";
-import type { PixelImage } from "@/web/stash-prices/cell-classifier";
+import {
+  classifyCells,
+  type PixelImage,
+} from "@/web/stash-prices/cell-classifier";
+import { createPlaceCost } from "@/web/stash-prices/place-cost";
 import type { ItemPlace } from "@/web/stash-prices/picture-items";
 import { findRitualItems } from "@/web/stash-prices/ritual-items";
 import {
@@ -307,6 +311,27 @@ describe("the Favours window of a Ritual", () => {
       );
       expect(found).toEqual(items.map(show).sort());
     }
+  });
+
+  it("needs only one ornament, since art can cover the other", () => {
+    const { image, grid } = realRitualShield();
+    const costOfShield = (shown: PixelImage) => {
+      const { columns, rows } = RITUAL_SIZE;
+      const states = classifyCells(shown, grid, columns, rows);
+      const costOf = createPlaceCost(shown, grid, states, RITUAL_SIZE);
+      return costOf({ x: 2, y: 0, w: 2, h: 3 });
+    };
+    const without = new Uint8ClampedArray(image.data);
+    const [left, top] = [grid.left + 2 * grid.cell, grid.top];
+    for (let y = Math.ceil(top + 2); y < top + 0.35 * grid.cell; y++) {
+      for (let x = Math.ceil(left + 2); x < left + 0.35 * grid.cell; x++) {
+        without.set([4, 4, 42], (y * image.width + x) * 4);
+      }
+    }
+
+    expect(costOfShield({ ...image, data: without })).toBeGreaterThan(
+      costOfShield(image) + 3,
+    );
   });
 
   it("has one place for each item in a small window whose lines have a pale gold", () => {

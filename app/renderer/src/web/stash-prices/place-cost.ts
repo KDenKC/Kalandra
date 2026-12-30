@@ -28,8 +28,9 @@ const COST = {
   noArt: 12,
   /** Cells with backgrounds of different colors. */
   mixed: 10,
-  /** The ornaments of the first and the last corner, a sign for the place. */
+  /** The ornaments of the first and the last corner, together and each alone, a sign for the place. */
   ornaments: -10,
+  corner: -5,
 };
 const MOST_CROSSINGS = 8;
 /** How many crossings of a line through an item leave no gap. */
@@ -189,7 +190,8 @@ export function createPlaceCost(
       COST.gap * sum(gaps) +
       (sum(inRows) < MIN_ART ? COST.noArt : COST.offCenter * sum(away)) +
       (new Set(backgrounds).size > 1 ? COST.mixed : 0) +
-      COST.ornaments * first(x, y) * last(x + w - 1, y + h - 1)
+      COST.ornaments * first(x, y) * last(x + w - 1, y + h - 1) +
+      COST.corner * (first(x, y) + last(x + w - 1, y + h - 1))
     );
   };
 }
