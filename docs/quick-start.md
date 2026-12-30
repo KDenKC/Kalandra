@@ -65,8 +65,8 @@ explains how to set a hotkey and which keys Kalandra cannot use, and it describe
 
 ## Before the first price check
 
-- **League.** When no league is set, or the set league is no longer on the trade site, Kalandra picks one from the
-  trade site's league list. The title of the price check window shows the league it searches. Click the title to open
+- **League.** When no league is set, or the set league is no longer on the trade site, Kalandra picks the current
+  one from the trade site's league list. The title of the price check window shows the league it searches. Click the title to open
   Settings, Price check, where you choose another league.
 - **Language.** Set **Language** in Settings, General to the game's language. When they differ, the price check window
   shows "POE2 language doesn't match Kalandra".
