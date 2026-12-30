@@ -153,8 +153,8 @@ that the route needs, `main` or `queue` ([main.md](main.md)).
 it at start, and "Refresh" in the price check settings and "Retry" under "Failed to load leagues" call it again. A
 call while a load runs returns without a request. A league whose id ends in `(PL<number>)` counts as private.
 `isPopular` is true for a listed league that is not private, and no price file is read for any other. When the saved
-league is not in the list and is not private, `load()` selects the third league when the list has more than two,
-otherwise the first. A failed load is logged with `console.warn` and `logToMain()`, and its message kept in `error`.
+league is not in the list and is not private, `load()` selects the first one that is not Standard, Hardcore or private,
+otherwise the first of the list. A failed load is logged with `console.warn` and `logToMain()`, and its message kept in `error`.
 
 ## Invariants
 
