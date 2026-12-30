@@ -40,7 +40,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onMounted } from "vue";
+import { computed, defineComponent } from "vue";
 import { useI18nNs } from "@/web/i18n";
 import { canCapture } from "@/web/screen-reading/can-capture";
 import { configModelValue, configProp } from "@/web/settings/utils";
@@ -52,7 +52,7 @@ import {
   clampPace,
 } from "./reader-settings";
 import { appraiserWidget } from "./settings";
-import { isAvailable, useServerSwitch } from "./use-stash-reader";
+import { checkSwitchOnMount, isAvailable } from "./use-stash-reader";
 
 /** The settings of the tab that the appraiser reads, on the page of the stash prices. */
 export default defineComponent({
@@ -61,10 +61,7 @@ export default defineComponent({
   setup(props) {
     const { t } = useI18nNs("appraiser");
     const widget = () => appraiserWidget(props.config);
-    onMounted(() => {
-      // The settings can be in a window of their own, which has no answer yet
-      if (!isAvailable()) void useServerSwitch().check(); // logs its own failure
-    });
+    checkSwitchOnMount();
     const limited = (
       key: "intervalMinutes" | "maxItems" | "searchPace" | "searchBudget",
       clamp: (value: number) => number,
