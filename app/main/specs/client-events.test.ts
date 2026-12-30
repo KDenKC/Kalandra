@@ -67,6 +67,7 @@ const CASES: Record<ClientEventName, { valid: unknown[]; invalid: unknown[] }> =
         { action: "check-for-update" },
         { action: "update-and-restart" },
         { action: "quit" },
+        { action: "open-setup" },
         { action: "stash-search", text: "tier:1" },
         { action: "stash-search", text: "" },
       ],

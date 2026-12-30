@@ -3,6 +3,8 @@
 /** The port of this computer where main waits for the extension. */
 export const LINK_PORT = 28413;
 export const LINK_PATH = "/browser-link";
+/** Where the user signs in, so that the browser sends the sign-in with the searches. */
+export const LOGIN_PAGE = "https://www.pathofexile.com/login";
 /** The extension's ID, which the browser makes from the `key` in its manifest. */
 export const EXTENSION_ID = "ogicfdehlhdchionbepebglopmhmebdi";
 

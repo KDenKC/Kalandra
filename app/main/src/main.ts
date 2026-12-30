@@ -85,7 +85,7 @@ void startWhenReady(
   ensureAccessibilityPermission,
   async () => {
     const logger = new Logger(eventPipe);
-    const settingsWindow = new SettingsWindow(logger, runKey);
+    const settingsWindow = new SettingsWindow(eventPipe, logger, runKey);
     tray = new AppTray(eventPipe, logger, runKey, () => {
       settingsWindow.open();
     });

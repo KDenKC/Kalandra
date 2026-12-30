@@ -92,11 +92,12 @@ vi.mock("electron", async () => {
 const PAGE = "http://localhost:4321/index.html";
 
 function createWindow(pageUrl?: string) {
-  const logger = new Logger(new FakeServer());
+  const server = new FakeServer();
+  const logger = new Logger(server);
   const runKey = new RunKey();
-  const settings = new SettingsWindow(logger, runKey);
+  const settings = new SettingsWindow(server, logger, runKey);
   settings.pageUrl = pageUrl;
-  return { logger, runKey, settings };
+  return { server, logger, runKey, settings };
 }
 
 // The fakes answer at once, so two ticks later the page has loaded or failed to
@@ -139,6 +140,16 @@ describe("SettingsWindow", () => {
       expect(runKey.isIn(other ?? {})).toBe(false);
     },
   );
+
+  it("opens the guided setup when the overlay asks for it, and only then", async () => {
+    const { server } = createWindow(PAGE);
+    await server.emit("CLIENT->MAIN::user-action", { action: "quit" });
+    expect(desktop.windows).toEqual([]);
+
+    await server.emit("CLIENT->MAIN::user-action", { action: "open-setup" });
+    await loadEnded();
+    expect(desktop.windows.map(({ url }) => url)).toEqual([`${PAGE}#setup`]);
+  });
 
   it("opens nothing before the server listens", () => {
     createWindow().settings.open();

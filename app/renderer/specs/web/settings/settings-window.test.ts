@@ -95,6 +95,34 @@ describe("the Settings window", () => {
     },
   );
 
+  it.each([
+    [undefined, "Hotkeys"],
+    ["setup", "Guided setup"],
+  ])(
+    "starts at the page that its window names: %s",
+    async (firstPage, name) => {
+      setupTests();
+      const config = hotkeyConfig();
+      vi.stubGlobal("document", { documentElement: { lang: "" } });
+      const app = createSSRApp(SettingsWindow, {
+        config: { wmId: 9, wmType: "settings", wmWants: "show", wmFlags: [] },
+        firstPage,
+      }).use(await init("en"));
+      app.provide("wm", { widgets: shallowRef(config.widgets), ...SCREEN });
+      let settings: Window | undefined;
+      app.mixin({
+        created(this: ComponentPublicInstance) {
+          if ("openPage" in this) settings = this as Window;
+        },
+      });
+      await renderToString(app);
+      const selected = present(settings).menuItems.filter(
+        (item) => item.isSelected,
+      );
+      expect(selected.map((item) => item.name)).toEqual([name]);
+    },
+  );
+
   it("opens the page that a button of another page names, with it selected in the menu", async () => {
     setupTests();
     const config = hotkeyConfig();

@@ -15,7 +15,7 @@ Drag the title bar to move the window together with the panels under it. It stay
 back into view when the size or the scale of the screen changes.
 
 The menu on the left lists the pages in this order: Hotkeys, Chat, General, Price check with Estimated value, Price
-overlay with Stash prices, Expedition prices and Ritual prices under it, Map check, Item info, Leveling, Help, Debug and About. The **Quit** button under the menu closes Kalandra.
+overlay with Stash prices, Expedition prices and Ritual prices under it, Map check, Item info, Leveling, Guided setup, Help, Debug and About. The **Quit** button under the menu closes Kalandra.
 
 A bar under the window scrolls the names of Awakened PoE Trade's patrons, as thanks to the project that Kalandra is
 built on, and thanks Kvan7, the maintainer of Exiled Exchange 2. Move the mouse over the bar to see all the names at once.
@@ -163,6 +163,18 @@ for items with the same price. [Item info](/item-info#settings) documents this p
 
 This page has **Show experience gain percentage** for the XP tracker widget. A box says when the widget cannot read `Client.txt`:
 **Allow** turns the reading on, and **Open General** opens the page with the path of the file. [XP tracker](/xp-tracker) documents this page.
+
+## Guided setup
+
+Leads you through what the prices need. It opens by itself the first time you start a version that has it, in a window of its own that
+works without the game. You can skip each step and open the page again at any time.
+
+1. **The browser extension:** how to add it to your browser. The step gets its check mark once Kalandra finds the extension. It does not work with the trade sites of Korea and Taiwan, where you skip this step and sign in with the built-in browser.
+2. **Sign in to the trade site:** opens `pathofexile.com`, where you sign in. **Check** then sends up to three searches and says whether they use your sign-in.
+3. **Your league and account:** the same fields as on the Price check page.
+4. **Prices over the game:** **Turn on** enables the [stash](/stash-prices), [Expedition](/expedition-prices) and [Ritual](/ritual-prices) prices,
+   the estimated value and the reading of `Client.txt`, which they need.
+5. **Price a whole stash tab:** the name of [your public tab](/stash-prices#price-a-whole-tab). No tab is searched before you click **Start**, and until then each gem in the Expedition rewards needs a click for its price.
 
 ## Help
 

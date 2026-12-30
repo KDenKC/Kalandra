@@ -145,6 +145,7 @@ import SettingsEstimatedValue from "../price-check/settings-estimated-value.vue"
 import SettingsExpeditionPrices from "../expedition-prices/settings-expedition-prices.vue";
 import SettingsRitualPrices from "../stash-prices/settings-ritual-prices.vue";
 import SettingsStashPrices from "../stash-prices/settings-stash-prices.vue";
+import SettingsSetup from "../setup/settings-setup.vue";
 import { disableWidget, enableWidget, findWidget } from "./utils";
 import { useAutosave } from "./autosave";
 import { settingsDraft } from "./draft";
@@ -171,6 +172,7 @@ const PAGES: Record<SettingsPage, Component> = {
   "stash-prices": SettingsStashPrices,
   "expedition-prices": SettingsExpeditionPrices,
   "ritual-prices": SettingsRitualPrices,
+  "setup": SettingsSetup,
 };
 
 function shuffle<T>(array: T[]): T[] {
@@ -214,6 +216,7 @@ export default defineComponent({
       type: Object as PropType<Widget>,
       required: true,
     },
+    firstPage: { type: String as PropType<SettingsPage>, default: "hotkeys" },
   },
   setup(props) {
     const wm = injectWidgetManager();
@@ -223,7 +226,7 @@ export default defineComponent({
       props.config.wmWants = "hide";
     }); // Nothing waits for the flag to change
 
-    const selectedComponent = shallowRef<Component>(SettingsHotkeys);
+    const selectedComponent = shallowRef<Component>(PAGES[props.firstPage]);
 
     const podiumVisible = shallowRef(false);
     const patrons = shallowRef<Array<typeof APP_PATRONS>>([]);
