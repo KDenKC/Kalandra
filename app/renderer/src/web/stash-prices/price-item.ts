@@ -1,6 +1,6 @@
 /** Prices one item of the stash tab as the price check does: from the price file, or from the cheapest listings. */
 
-import { ItemRarity, type ParsedItem } from "@/parser";
+import { ItemCategory, ItemRarity, type ParsedItem } from "@/parser";
 import { usePoeninja } from "@/web/background/Prices";
 import { createPresets } from "@/web/price-check/filters/create-presets";
 import { presetOptions } from "@/web/price-check/preset-options";
@@ -84,14 +84,29 @@ function searchPreset(item: ParsedItem, league: string) {
     : preset;
 }
 
-/** Returns the filters for a unique with high rolls that the price file prices by its name alone, or undefined. */
-function highRollPreset(item: ParsedItem, league: string) {
-  if (item.rarity !== ItemRarity.Unique) return undefined;
+/** Returns whether an item is a tablet whose modifiers set its price. The price file only looks at its base and rarity. */
+function isTabletWithModifiers(item: ParsedItem): boolean {
+  return (
+    item.category === ItemCategory.Tablet &&
+    (item.rarity === ItemRarity.Magic || item.rarity === ItemRarity.Rare) &&
+    !item.isUnidentified
+  );
+}
+
+/**
+ * Returns the filters for an item that can be worth more than its price in the price file, or undefined for any other:
+ * a tablet with modifiers, or a unique with high rolls.
+ */
+function presetBeyondFile(item: ParsedItem, league: string) {
+  const isTablet = isTabletWithModifiers(item);
+  if (!isTablet && item.rarity !== ItemRarity.Unique) return undefined;
   try {
     const preset = searchPreset(item, league);
-    return preset && enableHighRolls(preset.stats) ? preset : undefined;
+    return preset && (isTablet || enableHighRolls(preset.stats))
+      ? preset
+      : undefined;
   } catch (error) {
-    console.warn("[stash-prices] Cannot read the rolls of a unique:", error);
+    console.warn("[stash-prices] Cannot read the modifiers:", error);
     return undefined;
   }
 }
@@ -103,7 +118,7 @@ export function priceWithoutSearch(
 ): ListingPrice | undefined {
   try {
     const estimate = fileEstimate(item);
-    if (estimate) return highRollPreset(item, league) ? undefined : estimate;
+    if (estimate) return presetBeyondFile(item, league) ? undefined : estimate;
     if (searchPreset(item, league)) return undefined;
     return { status: "cannot-read", reason: NO_ESTIMATE };
   } catch (error) {
@@ -131,15 +146,16 @@ export interface SearchRequest<Hold extends string> {
  * Searches the item with the price check's default filters and its list of valuable stats, fetches the 20 cheapest
  * listings and estimates a value from them, as the estimated value line does. Returns why it stopped when
  * `holdFetch` holds a fetch, and throws the trade site's errors, except for a second fetch without a readable listing. A
- * unique with high rolls is compared with others that have them, and keeps the price of the price file when too few do.
+ * tablet is compared with others that have its modifiers. A unique with high rolls is compared with others that have
+ * them, and keeps the price of the price file when too few do.
  */
 export async function searchPrice<Hold extends string>(
   item: ParsedItem,
   request: SearchRequest<Hold>,
 ): Promise<ListingPrice | Hold> {
   const estimate = fileEstimate(item);
-  const highRolls = estimate && highRollPreset(item, request.league);
-  const preset = highRolls ?? searchPreset(item, request.league);
+  const beyondFile = estimate && presetBeyondFile(item, request.league);
+  const preset = beyondFile ?? searchPreset(item, request.league);
   if (!preset) return { status: "cannot-read", reason: NO_ESTIMATE };
 
   if (request.exactGemLevel && item.gemLevel !== undefined) {
@@ -186,7 +202,9 @@ export async function searchPrice<Hold extends string>(
 
   const suggested = suggestPrice(listings, search.total);
   if (!suggested) {
-    return highRolls ? { ...estimate, isAtLeast: true } : { status: "too-few" };
+    return beyondFile && item.rarity === ItemRarity.Unique
+      ? { ...estimate, isAtLeast: true }
+      : { status: "too-few" };
   }
   return {
     status: "priced",

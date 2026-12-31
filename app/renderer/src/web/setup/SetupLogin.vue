@@ -31,13 +31,12 @@
 <script lang="ts">
 import { computed, defineComponent, shallowRef } from "vue";
 import { LOGIN_PAGE } from "@ipc/browser-link";
-import { Host } from "@/web/background/IPC";
 import { useI18nNs } from "@/web/i18n";
 import BuiltInBrowserSetting from "@/web/price-check/BuiltInBrowserSetting.vue";
 import { isBrowserSite } from "@/web/price-check/trade/trade-route";
 import { configProp } from "@/web/settings/utils";
-import { checkSignIn } from "./check-sign-in";
 import { doneSteps } from "./setup-steps";
+import { useSiteSignIn } from "./site-sign-in";
 
 const RESULTS = {
   "no-league": { text: ":login_needs_league", color: "text-orange-400" },
@@ -56,7 +55,7 @@ export default defineComponent({
     const { t } = useI18nNs("setup");
     const state = shallowRef<keyof typeof RESULTS>("none");
     const error = shallowRef("");
-    const link = Host.browserLink;
+    const { link, check } = useSiteSignIn();
 
     return {
       t,
@@ -64,19 +63,19 @@ export default defineComponent({
       error,
       result: computed(() => {
         if (state.value === "checking") return RESULTS.checking;
-        if (doneSteps(props.config, link.value).login) {
+        if (doneSteps(props.config, link()).login) {
           return RESULTS["signed-in"];
         }
         return RESULTS[props.config.leagueId ? state.value : "no-league"];
       }),
       isChecking: computed(() => state.value === "checking"),
       isBrowserSite,
-      usesExtension: computed(() => link.value.isConnected && isBrowserSite()),
+      usesExtension: computed(() => link().isConnected && isBrowserSite()),
       async check() {
         state.value = "checking";
         try {
-          const isDone = await checkSignIn(props.config.leagueId ?? "");
-          // Main sends the page the new sign-in, which counts until the browser closes
+          const isDone = await check(props.config.leagueId ?? "");
+          // The link then has the sign-in, which counts until the browser closes or the site changes
           state.value = isDone ? "none" : "signed-out";
         } catch (reason) {
           error.value =

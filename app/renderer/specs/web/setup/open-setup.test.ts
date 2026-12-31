@@ -18,6 +18,7 @@ beforeEach(async () => {
   config.updateConfig(config.defaultConfig());
   vi.mocked(Host.sendEvent).mockClear();
   Object.assign(Host, { isElectron: true });
+  Host.configProblem.value = null;
   ({ openSetupOnce } = await import("@/web/setup/open-setup"));
 });
 
@@ -42,4 +43,29 @@ it("opens nothing from a page in a browser, and leaves it for the overlay", () =
   openSetupOnce();
   expect(sent()).toEqual([]);
   expect(config.AppConfig().setupShown).toBe(false);
+});
+
+it("waits for a start that can read config.json, and saves nothing until then", () => {
+  Host.configProblem.value = {
+    reason: "unreadable",
+    file: "config.json",
+    message: "EBUSY",
+  };
+  openSetupOnce();
+  expect(sent()).toEqual([]);
+  expect(config.AppConfig().setupShown).toBe(false);
+
+  Host.configProblem.value = null;
+  openSetupOnce();
+  expect(sent()).toContainEqual({ action: "open-setup" });
+});
+
+it("opens after main moved a file that is no config aside", () => {
+  Host.configProblem.value = {
+    reason: "no-config",
+    file: "config.json",
+    backup: "config-broken.json",
+  };
+  openSetupOnce();
+  expect(sent()).toContainEqual({ action: "open-setup" });
 });
