@@ -14,6 +14,7 @@ searches without a sign-in.
 | `settings-setup.vue` | the page: a row for each step, the open one with its component |
 | `SetupExtension.vue`, `SetupLogin.vue`, `SetupOverlays.vue` | steps 1, 2 and 4 |
 | `check-sign-in.ts` | `checkSignIn(leagueId)`: whether a search is signed in |
+| `site-sign-in.ts` | `useSiteSignIn()`: `check(leagueId)` keeps what a check found, and `link()` returns the sign-in that the steps use |
 
 Step 3 is `price-check/LeagueAndAccount.vue`, which the Price check page shows too. Step 5 is `appraiser/SetupTab.vue`.
 
@@ -29,6 +30,8 @@ Step 3 is `price-check/LeagueAndAccount.vue`, which the Price check page shows t
   without a league, or with one that has ended, gets the league that `load()` selected, since a save of the copy would undo that choice.
 - **The extension steps follow the trade site.** On a site that does not share its sign-in with the extension (`isBrowserSite()`), such as
   those of Korea and Taiwan, step 1 says so and step 2 shows the built-in browser instead.
+- **Main reports a sign-in only for the sites that the extension works with.** On the others, the steps use what the last **Check** of this
+  window found. A change of the trade site or the language clears it, also while a check waits for its answer.
 - **No search without a click.** Only the trade site's answer shows whether a search is signed in, so **Check** sends one: the app's own, then
   one through the browser if one is connected. `askBrowserAgain()` ends the minute in which the app leaves out a browser without a
   sign-in, since the user has just signed in there. A `401` uses up to three requests.
