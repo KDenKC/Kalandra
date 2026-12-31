@@ -176,6 +176,25 @@ describe("the guided setup", () => {
     expect(config.leagueId).toBe("Standard");
   });
 
+  it.each([
+    ["a private one", "My League (PL12345)", "My League (PL12345)"],
+    ["one that has ended", "Old League", "New"],
+  ])("opens with the unsaved league: %s", async (_, unsaved, expected) => {
+    await show({ leagueId: "New" });
+    unmount();
+    const result = ["New", "Standard"].map((id) => ({ id, text: id }));
+    vi.mocked(Host.proxy).mockResolvedValueOnce(Response.json({ result }));
+    await useLeagues().load();
+
+    config = reactive({ ...AppConfig(), leagueId: unsaved });
+    const app = createApp(SetupPage, { config });
+    app.use(await init("en"));
+    app.mount(fakeNode("body"));
+    unmount = () => app.unmount();
+    expect(config.leagueId).toBe(expected);
+    expect(AppConfig().leagueId).toBe("New");
+  });
+
   it("tells a user without the automatic saving to click Save", async () => {
     await show();
     expect(textOf(body)).not.toContain("Click Save");

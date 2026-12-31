@@ -53,7 +53,7 @@ import {
   watch,
 } from "vue";
 import SetupTab from "@/web/appraiser/SetupTab.vue";
-import { useLeagues } from "@/web/background/Leagues";
+import { isPrivateLeague, useLeagues } from "@/web/background/Leagues";
 import { useI18nNs } from "@/web/i18n";
 import type { SettingsPage } from "@/web/settings/menu";
 import { configProp } from "@/web/settings/utils";
@@ -88,9 +88,11 @@ export default defineComponent({
     watch(
       leagues.selectedId,
       (id) => {
-        const saved = props.config.leagueId;
+        const saved = props.config.leagueId ?? "";
         const isListed = leagues.list.value.some(({ id }) => id === saved);
-        if (id && !isListed) props.config.leagueId = id;
+        if (id && !isListed && !isPrivateLeague(saved)) {
+          props.config.leagueId = id;
+        }
       },
       { immediate: true },
     );
