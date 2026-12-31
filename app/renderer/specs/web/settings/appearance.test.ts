@@ -49,6 +49,35 @@ const themeColors = (theme: string) => {
   };
 };
 
+/** Returns each list of classes in the components, from a class attribute or an @apply. */
+function classRules(): Array<{ name: string; rule: string }> {
+  const src = new URL("../../../src/", import.meta.url);
+  return globSync("**/*.vue", { cwd: src }).flatMap((name) =>
+    [
+      ...readFileSync(
+        new URL(name.replaceAll("\\", "/"), src),
+        "utf8",
+      ).matchAll(/class="([^"]*)"|@apply ([^;]*);/g),
+    ].map(([, classes, applied]) => ({ name, rule: classes ?? applied })),
+  );
+}
+
+/** Returns each text color that a list of classes sets together with a gray background, also for a hover. */
+function textOnGray() {
+  // Each quoted text of a :class binding is a list of its own
+  const lists = classRules().flatMap(({ name, rule }) =>
+    rule.split("'").map((classes) => ({ name, classes })),
+  );
+  return lists.flatMap(({ name, classes }) =>
+    [...classes.matchAll(/(?<![^\s:])bg-(gray-\d00)(?!\S)/g)].flatMap(
+      ([, background]) =>
+        [
+          ...classes.matchAll(/(?<![^\s:])text-(gray-\d00|white|black)(?!\S)/g),
+        ].map(([, text]) => ({ name, text, background })),
+    ),
+  );
+}
+
 describe("the color themes", () => {
   it.each(THEMES)("%s has nine grays, from light to dark", (theme) => {
     const { grays } = themeColors(theme);
@@ -77,19 +106,33 @@ describe("the color themes", () => {
       expect(contrast(g700, g800)).toBeGreaterThanOrEqual(1.25);
     },
   );
+
+  // Such as the text of a selected or hovered button, whose background can be a gray meant for text
+  it.each(THEMES.filter((theme) => theme !== "slate"))(
+    "%s keeps text readable on each gray background",
+    (theme) => {
+      const { grays } = themeColors(theme);
+      const colors = new Map([
+        ["white", 1],
+        ["black", 0],
+        ...grays.map((gray, i) => [`gray-${i + 1}00`, gray] as const),
+      ]);
+      const pairs = textOnGray();
+      expect(pairs.length).toBeGreaterThan(20);
+
+      const isHard = (text: string, background: string) =>
+        contrast(present(colors.get(text)), present(colors.get(background))) <
+        4.5;
+      expect(
+        pairs.filter(({ text, background }) => isHard(text, background)),
+      ).toEqual([]);
+    },
+  );
 });
 
 // The new themes have darker backgrounds than slate, so this text would be hard to read in them
 it("has no text darker than gray-600 on a dark gray, or in an empty field", () => {
-  const src = new URL("../../../src/", import.meta.url);
-  const rules = globSync("**/*.vue", { cwd: src }).flatMap((name) =>
-    [
-      ...readFileSync(
-        new URL(name.replaceAll("\\", "/"), src),
-        "utf8",
-      ).matchAll(/class="([^"]*)"|@apply ([^;]*);/g),
-    ].map(([, classes, applied]) => ({ name, rule: classes ?? applied })),
-  );
+  const rules = classRules();
   expect(rules.length).toBeGreaterThan(1000);
 
   const dark = /(^|\s)text-(black|gray-[789]00)(\s|$)/;
