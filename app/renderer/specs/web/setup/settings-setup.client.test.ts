@@ -26,6 +26,7 @@ import { init } from "@/web/i18n";
 import { overlayPrices } from "@/web/screen-reading/price-overlay";
 import * as signIn from "@/web/setup/check-sign-in";
 import SetupPage from "@/web/setup/settings-setup.vue";
+import { useSiteSignIn } from "@/web/setup/site-sign-in";
 import { stashPricesDefault } from "@/web/stash-prices/widget";
 
 vi.mock("@/web/setup/check-sign-in", () => ({ checkSignIn: vi.fn() }));
@@ -50,9 +51,12 @@ beforeEach(() => {
   unmount = () => undefined;
 });
 
-afterEach(() => {
+afterEach(async () => {
   unmount();
   useServerSwitch().stop();
+  // What a check found outlives the page
+  vi.mocked(signIn.checkSignIn).mockReset().mockResolvedValueOnce(false);
+  await useSiteSignIn().check("Standard");
   Host.logProblem.value = null;
   vi.unstubAllGlobals();
 });
@@ -219,6 +223,22 @@ describe("the check of the sign-in", () => {
     Host.browserLink.value = connected;
     await nextTick();
     expect(status()).toBe("Not checked yet.");
+  });
+
+  it("gives the step its check mark on a site for which main reports no sign-in", async () => {
+    const step = "2. Sign in to the trade site";
+    await show({ newTradeSite: true });
+    await click("Skip");
+    expect(openStep()).toBe(step);
+    vi.mocked(signIn.checkSignIn).mockResolvedValueOnce(true);
+    await click("Check");
+    expect(status()).toBe("Signed in.");
+    expect(openStep()).toBe(`${step} Done`);
+
+    vi.mocked(signIn.checkSignIn).mockResolvedValueOnce(false);
+    await click("Check");
+    expect(status()).toBe("Not signed in yet. Sign in, and check again.");
+    expect(openStep()).toBe(step);
   });
 
   it("waits for a league, which the list of leagues can fail to bring", async () => {

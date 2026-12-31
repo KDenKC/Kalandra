@@ -53,7 +53,6 @@ import {
   watch,
 } from "vue";
 import SetupTab from "@/web/appraiser/SetupTab.vue";
-import { Host } from "@/web/background/IPC";
 import { useLeagues } from "@/web/background/Leagues";
 import { useI18nNs } from "@/web/i18n";
 import type { SettingsPage } from "@/web/settings/menu";
@@ -63,6 +62,7 @@ import SetupExtension from "./SetupExtension.vue";
 import SetupLogin from "./SetupLogin.vue";
 import SetupOverlays from "./SetupOverlays.vue";
 import { doneSteps, nextStep, type StepId, STEPS } from "./setup-steps";
+import { useSiteSignIn } from "./site-sign-in";
 
 const PAGES: Record<StepId, { title: string; component: Component }> = {
   extension: { title: ":extension", component: SetupExtension },
@@ -80,9 +80,8 @@ export default defineComponent({
   setup(props) {
     const { t } = useI18nNs("setup");
     const leagues = useLeagues();
-    const done = computed(() =>
-      doneSteps(props.config, Host.browserLink.value),
-    );
+    const { link } = useSiteSignIn();
+    const done = computed(() => doneSteps(props.config, link()));
     const opened = shallowRef<StepId | null>(nextStep(done.value));
 
     // The list of leagues can load after the copy of the settings that this page edits
