@@ -125,28 +125,30 @@ function list(count: number, amount: number) {
   });
 }
 
-/** Prices an item as a click in the stash does, and returns its price and whether it is trash. */
+/** Prices an item as a click in the stash does. */
 async function price(text: string) {
   const { parseClipboard } = await import("@/parser");
   const { priceWithoutSearch, searchPrice } = await import(
     "@/web/stash-prices/price-item"
   );
-  const { isTrash } = await import("@/web/stash-prices/highlight-marks");
   const item = parseClipboard(text)._unsafeUnwrap();
-  let result = priceWithoutSearch(item, "Standard");
-  if (!result) {
-    const search = searchPrice(item, {
-      league: "Standard",
-      accountName: "",
-      holdFetch: async () => null,
-    });
-    await vi.advanceTimersByTimeAsync(10_000);
-    const found = await search;
-    if (typeof found === "string") throw new Error(found);
-    result = found;
-  }
-  if (result?.status !== "priced") throw new Error("Not priced");
-  return { ...result, isTrash: isTrash(result, CHAOS) };
+  const known = priceWithoutSearch(item, "Standard");
+  if (known) return known;
+  const search = searchPrice(item, {
+    league: "Standard",
+    accountName: "",
+    holdFetch: async () => null,
+  });
+  await vi.advanceTimersByTimeAsync(10_000);
+  const found = await search;
+  if (typeof found === "string") throw new Error(found);
+  return found;
+}
+
+/** Returns the mark of an item in the stash, with both highlights on and the usual limit for trash. */
+async function mark(text: string) {
+  const { markKind } = await import("@/web/stash-prices/highlight-marks");
+  return markKind(await price(text), CHAOS, { valuable: true, trash: true });
 }
 
 describe("the price of a tablet in the stash", () => {
@@ -156,7 +158,6 @@ describe("the price of a tablet in the stash", () => {
     expect(await price(RARE_TABLET)).toMatchObject({
       value: 14,
       source: "listings",
-      isTrash: false,
     });
     expect(site.searches).toHaveLength(1);
     const { query } = site.searches[0].body as {
@@ -178,15 +179,27 @@ describe("the price of a tablet in the stash", () => {
     });
   });
 
-  it("is the price of the file, but never trash, when too few such tablets are listed", async () => {
-    list(1, 14);
+  it.each([
+    ["rare", 0, RARE_TABLET],
+    ["rare", 2, RARE_TABLET],
+    ["magic", 2, MAGIC_TABLET],
+  ])(
+    "is missing for a %s one with %i sellers, not the one of the file",
+    async (_, sellers, text) => {
+      list(sellers, 14);
 
-    expect(await price(RARE_TABLET)).toMatchObject({
-      value: FILE_PRICE,
-      source: "price-file",
-      isAtLeast: true,
-      isTrash: false,
-    });
+      expect(await price(text)).toEqual({ status: "too-few" });
+      expect(site.searches).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    ["valuable with enough listings", 3, "valuable"],
+    ["without a price, not as valuable or trash, with too few", 2, "unpriced"],
+  ])("marks the tablet as %s", async (_, sellers, kind) => {
+    list(sellers, 14);
+
+    expect(await mark(RARE_TABLET)).toBe(kind);
   });
 
   it.each([
@@ -196,8 +209,8 @@ describe("the price of a tablet in the stash", () => {
     expect(await price(text)).toMatchObject({
       value: FILE_PRICE,
       source: "price-file",
-      isTrash: true,
     });
+    expect(await mark(text)).toBe("trash");
     expect(site.searches).toEqual([]);
   });
 });

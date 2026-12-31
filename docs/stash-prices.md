@@ -39,7 +39,7 @@ runs, and also prices the [Expedition gems](/expedition-prices#search-every-gem-
 3. On the **Price check** page, enter your **Account name** with its number, such as `Name#1234`. This is not your character name.
 4. Sign in to `pathofexile.com`: in your own browser with Kalandra's browser extension, or in the
    [built-in browser](/price-check#built-in-browser). The trade site doesn't show an account's items without a sign-in.
-5. Open the tab and press `F6`. New items take a few minutes to appear on the trade site, and each item without a price estimate takes about 8 seconds with a [sign-in to the trade site](/price-check#settings), or 15 without one.
+5. Open the tab and press `F6`. New items take a few minutes to appear on the trade site, and each item that needs [a search](#how-the-items-are-priced) takes about 8 seconds with a [sign-in to the trade site](/price-check#settings), or 15 without one.
 
 Items without a price yet, and the items of your other tabs, still get one with a click. On Linux and macOS the prices show over any open tab,
 so press `F6` only in that one.
@@ -119,7 +119,7 @@ Values in **% of screen height** stay right when you change the resolution.
 - A unique gets a search when at least 2 in 5 of its rolls are in the best tenth of their range, since the price estimate does not look at
   rolls. When too few such items are for sale, it keeps the price estimate and is never marked as trash.
 - A magic or rare tablet gets a search with its modifiers, since the price estimate is the same for every tablet of its kind and rarity. When too
-  few such tablets are for sale, it keeps the price estimate and is never marked as trash. An unidentified one keeps it without a search.
+  few such tablets are for sale, it gets no price and a dashed gray frame. A normal or unidentified one gets the price estimate, without a search.
 - Every other item gets one trade search and its [estimated value](/suggested-price): at most one every 3 seconds. A magic
   item is compared only with magic items, and only with those that have the same empty prefix or suffix if it has one. Its
   filters are those of the price check's **Pseudo** tab, also when the price check opens on **Base item**.

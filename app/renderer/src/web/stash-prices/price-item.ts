@@ -36,7 +36,7 @@ export type ListingPrice =
       /** Null for a price from the price file, which has no reliability. */
       reliability: Reliability | null;
       source: "price-file" | "listings";
-      /** Whether the item's modifiers can make it worth more, so that it never counts as trash. */
+      /** Whether the item's high rolls can make it worth more, so that it never counts as trash. */
       isAtLeast?: true;
     }
   | { status: "too-few" }
@@ -146,8 +146,8 @@ export interface SearchRequest<Hold extends string> {
  * Searches the item with the price check's default filters and its list of valuable stats, fetches the 20 cheapest
  * listings and estimates a value from them, as the estimated value line does. Returns why it stopped when
  * `holdFetch` holds a fetch, and throws the trade site's errors, except for a second fetch without a readable listing. A
- * tablet is compared with others that have its modifiers and a unique with others that have its high rolls, and each
- * keeps the price of the price file when too few do.
+ * tablet is compared with others that have its modifiers. A unique with high rolls is compared with others that have
+ * them, and keeps the price of the price file when too few do.
  */
 export async function searchPrice<Hold extends string>(
   item: ParsedItem,
@@ -202,7 +202,7 @@ export async function searchPrice<Hold extends string>(
 
   const suggested = suggestPrice(listings, search.total);
   if (!suggested) {
-    return beyondFile
+    return beyondFile && item.rarity === ItemRarity.Unique
       ? { ...estimate, isAtLeast: true }
       : { status: "too-few" };
   }
