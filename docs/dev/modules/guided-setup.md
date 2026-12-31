@@ -21,6 +21,9 @@ Step 3 is `price-check/LeagueAndAccount.vue`, which the Price check page shows t
 
 - **It opens once.** `setupShown` is saved before main opens the window, so a setup that the user closed, or a window that failed, does not
   open again. An import of the settings of Exiled Exchange 2 sets it too. A page in a browser never opens it.
+- **It waits for a readable `config.json`.** When main cannot read the file (`Host.configProblem` with the reason `unreadable`), the
+  overlay has the defaults, and main saves nothing until a read succeeds. The setup's window would be that read, and the next save of
+  the overlay would then replace the user's settings. So nothing is saved or opened, and the next start tries again.
 - **A step is done when the settings and the sign-in say so,** not when the user was there. So a user who has everything sees five check marks.
 - **The page copies the league into the settings it edits.** The list of leagues loads after the settings window made its copy. A copy
   without a league, or with one that has ended, gets the league that `load()` selected, since a save of the copy would undo that choice.
