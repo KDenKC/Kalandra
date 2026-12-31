@@ -5,6 +5,8 @@ import { AppConfig, saveConfig } from "@/web/Config";
 export function openSetupOnce(): void {
   const config = AppConfig();
   if (!Host.isElectron || config.setupShown) return;
+  // The window would read the file again, and main then lets the defaults of this page replace it
+  if (Host.configProblem.value?.reason === "unreadable") return;
   // Saved first, so that the setup's window loads a config that has it
   config.setupShown = true;
   saveConfig();

@@ -128,6 +128,7 @@ vi.mock("@/web/background/IPC", () => ({
     },
     account: { value: { status: "signed-out", failed: false } },
     logProblem: { value: null },
+    configProblem: { value: null },
     isAdministrator: { value: false },
     csvFolder: { value: "" },
     importSettings: vi.fn(async () => "{}"),
