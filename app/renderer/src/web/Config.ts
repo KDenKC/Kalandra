@@ -1,5 +1,6 @@
 import {
   addControllerButtons,
+  addFlipKey,
   addScreenReading,
   addShowButton,
   removeSearchKey,
@@ -19,6 +20,7 @@ import { registry as widgetRegistry } from "./overlay/widget-registry.js";
 import { LibraryWidget } from "./library/widget";
 import * as savedLibrary from "./library/saved-mod-options";
 import { addKeysWithoutStep, repairSavedConfig } from "./config-repair";
+import { readableConfig } from "./readable-config";
 import { addMissingWidgets, addNewWidget } from "./missing-widgets";
 import { warnIfNewerConfig } from "./newer-config";
 import * as removed from "./removed-widgets";
@@ -35,8 +37,12 @@ import {
 } from "./map-check/saved-marks";
 import { moveMartialWeaponAugments } from "./price-check/saved-augments";
 import { ENGLISH_DEFAULTS_40, namePresetEntries } from "./stash-search/presets";
-import { addPriceOverlay, overlayPrices } from "./screen-reading/price-overlay";
-import { DEFAULT_FONT_SIZE, validFontSize } from "./settings/font-size";
+import {
+  addPriceOverlay,
+  isFlipOn,
+  overlayPrices,
+} from "./screen-reading/price-overlay";
+import { DEFAULT_FONT_SIZE } from "./settings/font-size";
 import { stashPricesDefault } from "./stash-prices/widget";
 import {
   addAppraiser,
@@ -44,6 +50,7 @@ import {
   addHighlightSettings,
   addMaxItems,
   addQuadTab,
+  addSearchPace,
   addTabPlace,
   resetUnusedFolder,
   removeListingSettings,
@@ -51,6 +58,7 @@ import {
 } from "./stash-prices/saved-settings";
 import { addSavedPrices } from "@/web/saved-prices/settings";
 import { tradeHost } from "./trade-host";
+import { withUsableValues } from "./typed-values";
 
 const _config = shallowRef<Config | null>(null);
 let _lastSavedConfig: Config | null = null;
@@ -66,9 +74,8 @@ export function AppConfig(type?: string) {
 }
 
 export function updateConfig(updates: Config) {
-  const config: Config = deepReactive(JSON.parse(JSON.stringify(updates)));
+  const config: Config = deepReactive(withUsableValues(updates));
   _config.value = config;
-  config.fontSize = validFontSize(config.fontSize);
   document.documentElement.style.fontSize = `${config.fontSize}px`;
 }
 
@@ -114,8 +121,7 @@ export async function initConfig() {
     return;
   }
 
-  // main sends only a JSON object, and moves a file that is not one aside
-  const config: Config = JSON.parse(contents);
+  const config = readableConfig(contents, defaultConfig());
   warnIfNewerConfig(config.configVersion, defaultConfig().configVersion);
   addMissingWidgets(config, defaultConfig().widgets);
   updateConfig(upgradeConfig(config));
@@ -181,10 +187,12 @@ export interface Config {
   exactGemLevels: boolean;
   /** Whether the overlay shows prices over the game: the stash, Expedition and Ritual prices whose own switch is on. */
   priceOverlay: boolean;
+  /** Whether the thanks to the projects that Kalandra is built on show under the Settings window. */
+  showCredits: boolean;
 }
 
 export const defaultConfig = (): Config => ({
-  configVersion: 80,
+  configVersion: 83,
   overlayKey: "Shift + Space",
   overlayBackground: "rgba(129, 139, 149, 0.15)",
   overlayBackgroundClose: true,
@@ -264,6 +272,7 @@ export const defaultConfig = (): Config => ({
   ritualPrices: false,
   exactGemLevels: false,
   priceOverlay: false,
+  showCredits: true,
 });
 
 export function upgradeConfig(_config: Config): Config {
@@ -958,6 +967,21 @@ export function upgradeConfig(_config: Config): Config {
     config.configVersion = 80;
   }
 
+  if (config.configVersion < 81) {
+    config.showCredits ??= true;
+    config.configVersion = 81;
+  }
+
+  if (config.configVersion < 82) {
+    addFlipKey(config);
+    config.configVersion = 82;
+  }
+
+  if (config.configVersion < 83) {
+    addSearchPace(config.widgets);
+    config.configVersion = 83;
+  }
+
   return config as Config;
 }
 
@@ -985,6 +1009,7 @@ function getConfigForHost(): HostConfig {
     hideOverlayOnBlur: config.hideOverlayOnBlur,
     stashCapture: prices.stash || prices.ritual,
     expeditionPrices: prices.expedition,
+    currencyFlip: isFlipOn(config),
     language: config.language,
     browserLink: priceCheck.browserLink,
   };

@@ -2,9 +2,8 @@
 title: Stash prices in a browser
 ---
 
-Kalandra's website shows your public stash tabs in a browser and prices the items that you click. It needs no overlay, so
-it also works when you play on a console. If you do use the overlay, the same extension gives its price checks
-[a higher limit](#use-it-with-the-overlay).
+Kalandra's website shows your public stash tabs in a browser and prices the items that you click. It needs no overlay.
+If you do use the overlay, the same extension gives its price checks [a higher limit](#use-it-with-the-overlay).
 
 The website is at [kalandra.ashoal.com](https://kalandra.ashoal.com). Sign in with Discord there, and enter your Path of Exile account
 name with its number, such as `Name#1234`, on the account page.
@@ -36,21 +35,22 @@ The trade site allows about 30 searches in 5 minutes, and more when the browser 
 [pathofexile.com](https://www.pathofexile.com/login). Kalandra's overlay on the same connection counts too. Items that you click in the
 grid wait for their turn.
 
-The website keeps your tabs for the days that you set on the account page. You can open them in any browser, also on a phone or a console.
+The website keeps your tabs for the days that you set on the account page. You can open them in any browser, also on a phone.
 
 ## Use it with the overlay
 
 Keep the browser open while you play, and sign in to [pathofexile.com](https://www.pathofexile.com/login) in it. A sign-in on
-`pathofexile2.com` alone may not count. Kalandra finds the extension by itself within a few seconds, and then sends your price
-checks and the items that you click through it. The trade site then allows them more searches, longer ones, and your private leagues.
+`pathofexile2.com` alone may not count. Kalandra finds the extension by itself within a few seconds, and then sends its
+searches through it: your price checks, the items that you click, and the [whole tab](/stash-prices#price-a-whole-tab) or the
+[gems](/expedition-prices#search-every-gem-at-once) that it prices without a click. The trade site then allows more searches, longer ones, and your
+private leagues.
 
 - The settings page **Price check** shows whether the browser is connected and signed in, under **Use my browser's sign-in to the
   trade site**. Untick it to turn this off.
-- The trade site counts these searches for your account.
+- The trade site counts these searches for your account, also those without a click.
 - If you signed in to the trade site in Kalandra's [built-in browser](/price-check#built-in-browser), it uses that sign-in and not
   your browser's. The limit is the same.
 - [Your sign-in stays in your browser](#your-path-of-exile-sign-in).
-- Prices that need no click, such as those of a whole stash tab, never use your sign-in.
 
 ## Your Path of Exile sign-in
 

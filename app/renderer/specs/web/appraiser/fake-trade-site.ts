@@ -103,6 +103,8 @@ export const PAGE = 50;
  * first 50 ids, as the trade site does.
  */
 export class FakeTradeSite {
+  /** What it allows for searches, by default without a sign-in. */
+  searchLimits = SEARCH_LIMITS;
   listings: SavedResult[] = SAVED.map((saved) => structuredClone(saved));
   offers: SavedResult[] = [];
   /** The account's listings with a price, newest first. */
@@ -121,6 +123,8 @@ export class FakeTradeSite {
   leftOut = 0;
   /** An answer the site sends instead of data, such as an error. */
   failure: Answer | null = null;
+  /** The senders with a sign-in when the site answers no other one, or null when it answers all. */
+  signedIn: RequestSender[] | null = null;
   /** What the server's switch file holds, or null while the server cannot be reached. */
   switchFile: { status: number; body: string } | null = {
     status: 200,
@@ -143,6 +147,10 @@ export class FakeTradeSite {
       return this.answer(this.switchFile);
     }
     this.senders.push(sender);
+    if (this.signedIn && !this.signedIn.includes(sender ?? "main")) {
+      const error = { code: 8, message: "Unauthorized" };
+      return this.answer({ status: 401, body: JSON.stringify({ error }) });
+    }
     if (hostAndPath.startsWith(SEARCH)) {
       this.searches.push({
         url: hostAndPath,
@@ -177,7 +185,7 @@ export class FakeTradeSite {
           ...(isInexact && { inexact: true }),
         }),
         headers: headers(
-          SEARCH_LIMITS,
+          this.searchLimits,
           `1:10:0,1:60:0,1:300:0,${this.searchesIn6Hours}:21600:0`,
           "3:5:60",
           "1:5:0",

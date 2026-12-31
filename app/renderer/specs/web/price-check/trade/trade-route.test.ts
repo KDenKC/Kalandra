@@ -30,6 +30,8 @@ let unsent: RequestSender[];
 let needsSignIn: boolean;
 /** When the trade site got each request from this address. */
 let counted: number[];
+/** Whether the requests end without an answer of the trade site. */
+let fails: boolean;
 
 /** Answers as the trade site does, with the limits that it sent on 2026-12-25 and, signed in, on 2026-10-28. */
 async function proxy(
@@ -38,13 +40,26 @@ async function proxy(
   sender: RequestSender = "main",
 ): Promise<Response> {
   sent.push([url, sender]);
+  if (/%2f|%5c/i.test(url)) {
+    return new Response(null, {
+      status: 403,
+      headers: { "x-kalandra-not-sent": "refused" },
+    });
+  }
   if (unsent.includes(sender)) {
     return new Response(null, {
       status: 503,
-      headers: { "x-kalandra-not-sent": "1" },
+      headers: { "x-kalandra-not-sent": "no-browser" },
+    });
+  }
+  if (sender.startsWith("browser") && url.includes("%23")) {
+    return new Response(null, {
+      status: 503,
+      headers: { "x-kalandra-not-sent": "browser-refused" },
     });
   }
   counted.push(Date.now());
+  if (fails) return Response.json({}, { status: 502 });
   if (needsSignIn && !signedIn.includes(sender)) {
     const error = { code: 8, message: "Unauthorized" };
     return Response.json({ error }, { status: 401 });
@@ -88,8 +103,10 @@ const search = async (sender?: Route.TradeSender) => {
 
 beforeEach(async () => {
   vi.useFakeTimers();
-  [sent, signedIn, unsent, counted] = [[], ["browser"], [], []];
+  [sent, unsent, counted] = [[], [], []];
+  signedIn = ["browser", "browser-appraiser"];
   needsSignIn = false;
+  fails = false;
   site = "www.pathofexile.com";
   newTradeSite = false;
   Host.browserLink.value = CONNECTED;
@@ -104,7 +121,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("the user's searches", () => {
+describe("the searches", () => {
   it("go through the browser once the app's own first one showed that it is not signed in", async () => {
     for (let count = 0; count < 3; count++) await search();
     expect(sent).toEqual([
@@ -202,11 +219,23 @@ describe("a search that the trade site answers only with a sign-in", () => {
     expect(senders()).toEqual(["main", "browser", "browser"]);
   });
 
-  it("stays refused without a browser, or when no click started it", async () => {
-    expect(await exchange("queue")).toBe(401);
+  it("goes through the browser under the appraiser's name when no click started it", async () => {
+    expect(await exchange("appraiser")).toBe(200);
+    expect(senders()).toEqual(["appraiser", "browser-appraiser"]);
+  });
+
+  it("stays refused without a browser", async () => {
     Host.browserLink.value = NO_LINK;
     expect(await exchange()).toBe(401);
-    expect(senders()).toEqual(["queue", "main"]);
+    expect(await exchange("appraiser")).toBe(401);
+    expect(senders()).toEqual(["main", "appraiser"]);
+  });
+
+  it("stays refused when the browser closed just before", async () => {
+    unsent = ["browser"];
+    expect(await exchange()).toBe(401);
+    expect(senders()).toEqual(["main", "browser"]);
+    expect(Host.browserLink.value).toEqual(NO_LINK);
   });
 
   it("goes out once from each when neither is signed in, and finds a new sign-in of the app", async () => {
@@ -230,11 +259,115 @@ describe("a search that the trade site answers only with a sign-in", () => {
   });
 });
 
-it("never sends a search that no click started through the browser", async () => {
-  for (let count = 0; count < 3; count++) await search("queue");
+describe("a league that the extension does not request", () => {
+  const send = async (kind: "SEARCH" | "EXCHANGE") => {
+    const path = `${kind.toLowerCase()}/Team%20%231`;
+    const answer = route.sendTradeRequest(kind, path);
+    await vi.advanceTimersByTimeAsync(20_000);
+    return (await answer).status;
+  };
+
+  it("gets each search once from the app, and the browser stays in use for the others", async () => {
+    await search();
+    expect(await send("SEARCH")).toBe(200);
+    expect(await send("SEARCH")).toBe(200);
+    await search();
+    expect(senders()).toEqual([
+      "main",
+      ...["browser", "main"],
+      ...["browser", "main"],
+      "browser",
+    ]);
+    expect(counted).toHaveLength(4);
+    expect(Host.browserLink.value).toEqual(CONNECTED);
+    expect(inFiveMinutes(route.tradeLimits("SEARCH"))).toEqual([4, 60]);
+  });
+
+  it("waits for the app's own limits, which 30 searches through the browser used up", async () => {
+    for (let count = 0; count < 30; count++) {
+      await route.sendTradeRequest("SEARCH", "search/Standard");
+      await vi.advanceTimersByTimeAsync(5000);
+    }
+    await expect(
+      route.sendTradeRequest("SEARCH", "search/Team%20%231"),
+    ).rejects.toThrow(/^Retry after \d+ seconds$/);
+    expect(counted).toHaveLength(30);
+  });
+
+  it("sends the app's own search once when the site asks for a sign-in", async () => {
+    needsSignIn = true;
+    expect(await send("EXCHANGE")).toBe(401);
+    expect(senders()).toEqual(["main", "browser"]);
+    expect(await send("EXCHANGE")).toBe(401);
+    expect(senders().slice(2)).toEqual(["browser", "main"]);
+    expect(counted).toHaveLength(2);
+  });
+});
+
+it("sends a search once that ends without an answer of the trade site", async () => {
   await search();
-  await search("queue");
-  expect(senders()).toEqual(["queue", "queue", "queue", "browser", "queue"]);
+  fails = true;
+  const { readTradeData } = await import(
+    "@/web/price-check/trade/trade-response"
+  );
+  const answer = await route.sendTradeRequest("SEARCH", "search/Standard");
+  await expect(readTradeData(answer)).rejects.toThrow(
+    "The trade site request failed (status 502).",
+  );
+  expect(senders()).toEqual(["main", "browser"]);
+  expect(inFiveMinutes(common.RATE_LIMIT_RULES.SEARCH)[0]).toBe(2);
+});
+
+describe("a request that main does not forward", () => {
+  const refused = async (sender?: Route.TradeSender) => {
+    await route.sendTradeRequest("SEARCH", "search/One%2FTwo", {}, sender);
+  };
+  const FAILED = "The trade site request failed (status 403).";
+
+  it.each<Route.TradeSender>(["main", "appraiser"])(
+    "fails at once and is no answer of the trade site, sent by %s",
+    async (sender) => {
+      const { TradeResponseError } = await import(
+        "@/web/price-check/trade/trade-response"
+      );
+      for (let count = 0; count < 3; count++) {
+        const error: unknown = await refused(sender).catch((e: unknown) => e);
+        expect(error).toHaveProperty("message", FAILED);
+        expect(error).not.toBeInstanceOf(TradeResponseError);
+      }
+      expect(senders()).toEqual([sender, sender, sender]);
+      expect(inFiveMinutes(route.tradeLimits("SEARCH"))[0]).toBe(0);
+    },
+  );
+
+  it("goes out once when it would go through the browser, which stays in use", async () => {
+    await search();
+    await expect(refused()).rejects.toThrow(FAILED);
+    await search();
+    expect(senders()).toEqual(["main", "browser", "browser"]);
+    expect(inFiveMinutes(route.tradeLimits("SEARCH"))).toEqual([2, 60]);
+  });
+});
+
+describe("a search that no click started", () => {
+  it("goes the same way as the others, and keeps its name on both", async () => {
+    await search("appraiser");
+    await search("appraiser");
+    await search();
+    unsent = ["browser-appraiser"];
+    await search("appraiser");
+    expect(senders()).toEqual([
+      ...["appraiser", "browser-appraiser", "browser"],
+      ...["browser-appraiser", "appraiser"],
+    ]);
+  });
+
+  it("stays in the app when that is signed in itself", async () => {
+    signedIn = ["main", "appraiser", "browser", "browser-appraiser"];
+    await search("appraiser");
+    await search("appraiser");
+    expect(senders()).toEqual(["appraiser", "appraiser"]);
+  });
 });
 
 describe("the limits", () => {
@@ -242,23 +375,17 @@ describe("the limits", () => {
     await search();
     await search();
     expect(inFiveMinutes(route.tradeLimits("SEARCH"))).toEqual([2, 60]);
-    expect(inFiveMinutes(route.tradeLimits("SEARCH", "queue"))).toEqual([
-      2, 30,
-    ]);
     Host.browserLink.value = NO_LINK;
+    expect(inFiveMinutes(route.tradeLimits("SEARCH"))).toEqual([2, 30]);
     expect(route.tradeLimits("SEARCH")).toBe(common.RATE_LIMIT_RULES.SEARCH);
   });
 
   it("count the searches of both, so the app never sends more than its own limit allows", async () => {
     for (let count = 0; count < 12; count++) await search();
-    await search("queue");
+    await search("appraiser");
     await search();
-    const [clicks, queue] = [
-      route.tradeLimits("SEARCH"),
-      route.tradeLimits("SEARCH", "queue"),
-    ];
-    expect(inFiveMinutes(clicks)).toEqual([14, 60]);
-    expect(inFiveMinutes(queue)).toEqual([14, 30]);
+    expect(inFiveMinutes(route.tradeLimits("SEARCH"))).toEqual([14, 60]);
+    expect(inFiveMinutes(common.RATE_LIMIT_RULES.SEARCH)).toEqual([14, 30]);
   });
 
   it("make a search wait that the app has to send after 30 through the browser", async () => {
@@ -273,7 +400,7 @@ describe("the limits", () => {
     expect(senders().at(-1)).toBe("browser");
   });
 
-  it("let a clicked item go out while the searches that no click started wait", async () => {
+  it("let more searches go out through the browser than the app itself can send", async () => {
     const hold = await import("@/web/stash-prices/search-hold");
     await route.sendTradeRequest("FETCH", "fetch/a?query=b");
     for (let count = 0; count < 25; count++) {
@@ -281,8 +408,9 @@ describe("the limits", () => {
       await vi.advanceTimersByTimeAsync(8000);
     }
     expect([hold.searchHold(), hold.searchWait()]).toEqual([null, 0]);
-    expect(hold.searchHold("queue")).toBe("rate-limited");
-    expect(hold.searchWait("queue")).toBeGreaterThan(0);
+    Host.browserLink.value = NO_LINK;
+    expect(hold.searchHold()).toBe("rate-limited");
+    expect(hold.searchWait()).toBeGreaterThan(0);
   });
 
   it("show no wait for the first answer of each sign-in, but a wait for a free slot", async () => {
@@ -311,7 +439,7 @@ describe("the limits", () => {
   });
 
   it("stay as they start until the trade site sent its own", async () => {
-    await route.sendTradeRequest("SEARCH", "search/Standard", {}, "queue");
+    await route.sendTradeRequest("SEARCH", "search/Standard", {}, "appraiser");
     const limits = [...route.tradeLimits("SEARCH")];
     expect(limits.map(({ max, window }) => [max, window])).toEqual([[1, 5]]);
     expect(limits[0].stack).toHaveLength(0);

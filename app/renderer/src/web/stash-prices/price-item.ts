@@ -18,6 +18,7 @@ import {
   suggestPrice,
 } from "@/web/price-check/trade/suggested-price";
 import type { TradeRequest } from "@/web/price-check/trade/trade-request";
+import { UnreadableAnswerError } from "@/web/price-check/trade/trade-response";
 import type { TradeSender } from "@/web/price-check/trade/trade-route";
 import { getDetailsId } from "@/web/price-check/trends/getDetailsId";
 import { enableHighRolls } from "./high-rolls";
@@ -68,7 +69,10 @@ function fileEstimate(
   };
 }
 
-/** Returns the price check's default filters with its list of valuable stats, or undefined for a bulk exchange item. */
+/**
+ * Returns the price check's filters with its list of valuable stats, or undefined for a bulk exchange item. A magic item
+ * gets those of the Pseudo tab, and not of the Base item tab that the price check window opens.
+ */
 function searchPreset(item: ParsedItem, league: string) {
   const { presets, active } = createPresets(item, {
     ...presetOptions({ league, currency: undefined, listingType: undefined }),
@@ -141,8 +145,9 @@ export interface SearchRequest<Hold extends string> {
 /**
  * Searches the item with the price check's default filters and its list of valuable stats, fetches the 20 cheapest
  * listings and estimates a value from them, as the estimated value line does. Returns why it stopped when
- * `holdFetch` holds a fetch, and throws the trade site's errors. A tablet is compared with others that have its
- * modifiers and a unique with others that have its high rolls, and keeps the price of the price file when too few do.
+ * `holdFetch` holds a fetch, and throws the trade site's errors, except for a second fetch without a readable listing. A
+ * tablet is compared with others that have its modifiers and a unique with others that have its high rolls, and each
+ * keeps the price of the price file when too few do.
  */
 export async function searchPrice<Hold extends string>(
   item: ParsedItem,
@@ -173,13 +178,20 @@ export async function searchPrice<Hold extends string>(
   for (let start = 0; start < ids.length; start += FETCH_SIZE) {
     const held = await request.holdFetch();
     if (held) return held;
-    listings.push(
-      ...(await requestResults(
-        search.id,
-        ids.slice(start, start + FETCH_SIZE),
-        { accountName: request.accountName, sender: request.sender },
-      )),
-    );
+    try {
+      listings.push(
+        ...(await requestResults(
+          search.id,
+          ids.slice(start, start + FETCH_SIZE),
+          { accountName: request.accountName, sender: request.sender },
+        )),
+      );
+    } catch (error) {
+      const canKeepRows =
+        error instanceof UnreadableAnswerError && listings.length > 0;
+      if (!canKeepRows) throw error;
+      break; // readFetchAnswer() has logged what is wrong
+    }
   }
 
   request.onFinished?.(body, {

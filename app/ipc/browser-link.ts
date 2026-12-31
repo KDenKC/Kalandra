@@ -20,6 +20,8 @@ export interface LinkRequest {
   url: string;
   method: string;
   body?: string;
+  /** Whether it is one of the appraiser's searches, which no click started. The extension names those to the trade site. */
+  isAppraiser?: boolean;
 }
 
 /** The trade site's answer to the request with the same `id`, or why there is none. */
@@ -31,6 +33,9 @@ export type LinkReply =
       body: string;
     }
   | { id: number; error: string };
+
+/** How the extension's `error` starts for an address that it does not request, so the trade site did not get the request. */
+export const ADDRESS_ERROR = "AddressError:";
 
 /** Returns whether the extension passes a header of the trade site's answer on, and main to the page. */
 export function isPassedHeader(name: string): boolean {

@@ -170,6 +170,7 @@ export const defaultConfigMock = (overrides: Partial<Config> = {}) => {
     ritualPrices: false,
     exactGemLevels: false,
     priceOverlay: true,
+    showCredits: true,
     accountName: "TestAccount",
     stashScroll: false,
     language: "en",
@@ -194,6 +195,7 @@ export const defaultConfigMock = (overrides: Partial<Config> = {}) => {
       hideRemnantNote: false,
       showButton: false,
       buttonOnRight: false,
+      flipKey: null,
     },
   };
 

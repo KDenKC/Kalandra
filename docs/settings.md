@@ -19,11 +19,12 @@ overlay with Stash prices, Expedition prices and Ritual prices under it, Map che
 
 A bar under the window scrolls the names of Awakened PoE Trade's patrons, as thanks to the project that Kalandra is
 built on, and thanks Kvan7, the maintainer of Exiled Exchange 2. Move the mouse over the bar to see all the names at once.
+[About](#about) has a box that hides the bar.
 
 ## Hotkeys
 
 A hotkey works only while the Path of Exile 2 window is active, so Kalandra does not take keys from other programs.
-To set a hotkey, click its field and press the keys. Press Backspace in a hotkey field to clear it. **Overlay** is
+To set a hotkey, click its field, press the keys together and let go. The field shows the keys that you hold. Press Backspace in a hotkey field to clear it. **Overlay** is
 marked with `*` because it is required, and it cannot be cleared. A cleared hotkey shows "Not Set". A hotkey field
 does not accept a key combination that contains `F12`, which Windows reserves for debuggers.
 
@@ -93,10 +94,10 @@ This page lists the chat commands that Kalandra types into the game chat, each w
 | **Font size** | 16 px | The base text size of the overlay, from 10 to 40 px. A number outside that range is stored as the nearest limit, and text that is not a number leaves the size unchanged. |
 | **PoE window title** (Kalandra restart required) | `Path of Exile 2` | The title of the game window that Kalandra attaches the overlay to. A change takes effect after Kalandra restarts. |
 | **PoE log file** | Empty | The path of the game's log file, `Client.txt`. When empty, Kalandra looks in the default install folders, and on Windows and Linux in the Steam library folders. |
-| **Allow reading of Client.txt file** | Off | Lets Kalandra read the game's log file to detect area changes and level ups. The [price overlay](#price-overlay), the [XP tracker](/xp-tracker) and the [Client log file](/client-log-parser) need it. Turning it on adds the XP tracker to the main button bar. Turning it off hides the XP tracker, removes it from the menu and turns the price overlay off. |
+| **Allow reading of Client.txt file** | Off | Lets Kalandra read the game's log file to detect area changes and level ups. The [price overlay](#appraiser-overlay), the [XP tracker](/xp-tracker) and the [Client log file](/client-log-parser) need it. Turning it on adds the XP tracker to the main button bar. Turning it off hides the XP tracker, removes it from the menu and turns the price overlay off. |
 | **Background when the Overlay is clickable** | `rgba(129, 139, 149, 0.15)` | The color behind the widgets while the overlay is active, as a CSS color. **Transparent** removes it. |
 | **Clicking on the background focuses the game** | On | Shown when the background is not transparent. A click on the background returns to the game. |
-| **Show a notification when the Overlay detects a PoE window** | On | Shows "Is ready and running in background" for a few seconds when Kalandra finds the game window. When Kalandra started without your saved settings, the notification also says why and shows for 20 seconds, even with this setting off. |
+| **Show a notification when the Overlay detects a PoE window** | On | Shows "Is ready and running in background" for a few seconds when Kalandra finds the game window. When Kalandra started without your saved settings, the notification also says why and shows for 20 seconds, even with this setting off. With this setting on, it also says when Kalandra's changed terms or privacy policy pause the price cache. |
 | **Save Kalandra settings automatically** | On | Saves your changes by itself, and hides the **Save** and **Cancel** buttons. It is off after an update from a version without it. Settings that you import still wait for **Save**. |
 | **Disable the settings window sliding animation** | Off | When on, the Settings window shows at once instead of sliding in from the top for a second. |
 | **Keep active widget buttons visible** | Off | When on, the main button bar also has a button for each open widget, which hides it. |
@@ -127,7 +128,7 @@ browser and the timing of price checks. [Price check](/price-check#settings) doc
 
 - **Estimated value** turns the [estimated value](/suggested-price) on or off. Turning it off turns the price overlay off too.
 
-## Price overlay
+## Appraiser Overlay
 
 The settings that the stash, Expedition and Ritual prices share. **Open Price check** opens the page where you select your
 league. Under it, **Allow** turns on **Allow reading of Client.txt file**, which the price overlay
@@ -138,6 +139,7 @@ since the price overlay needs it too.
 | Label | Default | What it changes |
 | --- | --- | --- |
 | **Show / hide prices** | `F6` | Shows and hides the [stash prices](/stash-prices#price-an-item), the [Expedition prices](/expedition-prices) and the [Ritual prices](/ritual-prices). |
+| **Currency flip** | `F7` | Reads the open Currency Exchange for a [currency flip](/currency-flip) while **Enable price overlay** is on. |
 | **Enable price overlay** | Off | Turns on the prices over the game. The first time, it turns on the stash, Expedition and Ritual prices, and you can turn off each of them on its own page. It needs **Allow reading of Client.txt file** and the estimated value. While it is off, their switches do nothing. |
 | **Show button above the XP bar** | On, **Left** | Does the same as the hotkey with a click. **Left** and **Right** choose the side of the Ritual tribute it is on. |
 | **Use alternative Stash / Expedition price checking** | Off | Prices only the items and gems you click. While it is off, [a whole tab](/stash-prices#price-a-whole-tab) and [every gem](/expedition-prices#search-every-gem-at-once) get their prices without a click. It is checked and gray while Kalandra's server does not allow that. |
@@ -200,7 +202,8 @@ asks each app to show, and the update status:
   download the update, with **Open the Downloads page**.
 - "Error while checking for updates", with **Open the Downloads page**. The [Debug](#debug) log names the error.
 
-[Updates](/download#updates) explains which downloads update themselves. The two links at the bottom of the page open
+[Updates](/download#updates) explains which downloads update themselves. **Show the credits under the Settings window** is on by
+default, and hides the bar with the thanks when it is off. The two links at the bottom of the page open
 the Path of Exile 2 subreddit and its Discord server. They are not Kalandra support.
 
 ## Settings of one widget
@@ -224,6 +227,7 @@ Right-click the Kalandra icon in the system tray (the menu bar on macOS) for the
 | Item | What it does |
 | --- | --- |
 | **Settings** | Opens the settings in a window of their own, also while Path of Exile 2 is not running. |
-| **Open in Browser** | Opens Kalandra's page in your default web browser, at `http://localhost` and the port of Kalandra's local server, or at the single network address that `--listen` sets as its host. See [Command-line options](/cmd-flags). The price check then opens in that page until the overlay has the focus again, as [The price check opens in a browser page](/nothing-happens#the-price-check-opens-in-a-browser-page) explains. |
+| **Open in Browser** | Opens Kalandra's page in your default web browser, at `http://127.0.0.1` and the port of Kalandra's local server, or at the single network address that `--listen` sets as its host. That browser can then use the page until it closes or Kalandra restarts. See [Command-line options](/cmd-flags). The price check then opens in that page until the overlay has the focus again, as [The price check opens in a browser page](/nothing-happens#the-price-check-opens-in-a-browser-page) explains. |
+| **Copy Link** | Copies a link that opens the page in another browser. It works once, within 10 minutes. When `--listen` opens the page to your network, it lists each address of this computer, and a click copies the link at that address. See [Command-line options](/cmd-flags). |
 | **Open config folder** | Opens the `apt-data` folder that holds `config.json`. |
 | **Quit** | Closes Kalandra. |

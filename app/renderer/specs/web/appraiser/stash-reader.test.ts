@@ -57,6 +57,7 @@ describe("the stash tab reader", () => {
         enabled: true,
         tabName: TAB,
         intervalMinutes: 10,
+        searchPace: 40,
         searchBudget: 400,
         maxItems: 0,
       },
@@ -117,12 +118,12 @@ describe("the stash tab reader", () => {
     ]);
   });
 
-  it("sends its search and fetches as the queue", async () => {
+  it("sends its search and fetches as the appraiser", async () => {
     await checkNow(60_000);
 
     expect(site.searches.length).toBeGreaterThan(0);
     expect(site.fetches.length).toBeGreaterThan(0);
-    expect(new Set(site.senders)).toEqual(new Set(["queue"]));
+    expect(new Set(site.senders)).toEqual(new Set(["appraiser"]));
   });
 
   it("names each tab that holds a listing once, in the order of the search", async () => {
@@ -499,6 +500,20 @@ describe("the stash tab reader", () => {
     expect(reader.state.status).toBe("rate-limited");
   });
 
+  it("names the status when the trade site's error has no text", async () => {
+    site.failure = { status: 400, body: '{"error":{"code":2}}' };
+
+    await checkNow();
+
+    expect(reader.state).toMatchObject({
+      status: "error",
+      error: "The trade site request failed (status 400).",
+    });
+    expect(mainLog).toEqual([
+      "warn [appraiser] The stash tab check failed: The trade site request failed (status 400).",
+    ]);
+  });
+
   it("sends a repeated error to main's log once, and again after a check that worked", async () => {
     site.failure = { status: 503, body: "<html></html>" };
 
@@ -532,6 +547,21 @@ describe("the stash tab reader", () => {
       expect(queueBlocks.value).toBe(blocks);
     },
   );
+
+  it("counts no block for a search that main did not forward", async () => {
+    const { queueBlocks } = await import("@/web/appraiser/queue-block");
+    site.failure = {
+      status: 403,
+      body: "",
+      headers: { "x-kalandra-not-sent": "refused" },
+    };
+    await checkNow();
+
+    expect(reader.state.error).toBe(
+      "The trade site request failed (status 403).",
+    );
+    expect(queueBlocks.value).toBe(0);
+  });
 
   it("ends the check with a fetch error and keeps the listings it read", async () => {
     site.afterFetch = () => {

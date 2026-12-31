@@ -11,17 +11,18 @@
           {{ t(":status_no_account") }}
         </div>
       </div>
-      <div
-        v-for="field of numbers"
-        :key="field.label"
-        class="flex items-center mb-4"
-      >
-        <label class="flex-1">{{ t(field.label) }}</label>
-        <input
-          v-model.lazy.number="field.model.value"
-          type="number"
-          class="rounded bg-gray-900 px-1 block w-16 font-poe text-center"
-        />
+      <div v-for="field of numbers" :key="field.label" class="mb-4">
+        <div class="flex items-center">
+          <label class="flex-1">{{ t(field.label) }}</label>
+          <input
+            v-model.lazy.number="field.model.value"
+            type="number"
+            class="rounded bg-gray-900 px-1 block w-16 font-poe text-center"
+          />
+        </div>
+        <div v-if="field.note" class="mt-1 italic text-gray-500">
+          {{ t(field.note) }}
+        </div>
       </div>
       <template v-if="!hasPicture">
         <ui-checkbox class="mb-4" v-model="quadTab">{{
@@ -44,7 +45,12 @@ import { useI18nNs } from "@/web/i18n";
 import { canCapture } from "@/web/screen-reading/can-capture";
 import { configModelValue, configProp } from "@/web/settings/utils";
 import UiCheckbox from "@/web/ui/UiCheckbox.vue";
-import { clampBudget, clampInterval, clampMaxItems } from "./reader-settings";
+import {
+  clampBudget,
+  clampInterval,
+  clampMaxItems,
+  clampPace,
+} from "./reader-settings";
 import { appraiserWidget } from "./settings";
 import { isAvailable, useServerSwitch } from "./use-stash-reader";
 
@@ -60,7 +66,7 @@ export default defineComponent({
       if (!isAvailable()) void useServerSwitch().check(); // logs its own failure
     });
     const limited = (
-      key: "intervalMinutes" | "maxItems" | "searchBudget",
+      key: "intervalMinutes" | "maxItems" | "searchPace" | "searchBudget",
       clamp: (value: number) => number,
     ) =>
       computed({
@@ -80,6 +86,11 @@ export default defineComponent({
           model: limited("intervalMinutes", clampInterval),
         },
         { label: ":max_items", model: limited("maxItems", clampMaxItems) },
+        {
+          label: ":pace",
+          note: ":pace_note",
+          model: limited("searchPace", clampPace),
+        },
         { label: ":budget", model: limited("searchBudget", clampBudget) },
       ],
       quadTab: configModelValue(widget, "quadTab"),
